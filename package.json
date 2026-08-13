@@ -13,7 +13,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "install-hooks": "node bin/install-hooks.ts",
-    "uninstall-hooks": "node bin/install-hooks.ts --uninstall"
+    "uninstall-hooks": "node bin/install-hooks.ts --uninstall",
+    "projects": "node bin/projects.ts"
   },
   "dependencies": {
     "mermaid": "^11.16.1",

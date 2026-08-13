@@ -10,12 +10,12 @@
  */
 
 import { spawn } from 'node:child_process'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { randomUUID } from 'node:crypto'
 import { readStdinJson } from '../lib/hookio.ts'
-import { dataRoot } from '../lib/store.ts'
+import { dataRoot, sessionDir } from '../lib/store.ts'
 import { log } from '../lib/log.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -23,6 +23,10 @@ const here = dirname(fileURLToPath(import.meta.url))
 async function main(): Promise<void> {
   const payload = await readStdinJson()
   if (!payload.session_id) return
+
+  // The prompt hook creates the session directory only for projects in scope.
+  // Its absence means this repository is not watched — no worker to spawn.
+  if (!existsSync(sessionDir(payload.session_id))) return
 
   const inbox = join(dataRoot(), 'inbox')
   mkdirSync(inbox, { recursive: true })

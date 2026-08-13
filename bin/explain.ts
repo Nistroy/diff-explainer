@@ -14,6 +14,7 @@
 import { readFileSync, rmSync } from 'node:fs'
 import { diffStat, diffTrees, isGitRepo, repoInfo, snapshotTree } from '../lib/git.ts'
 import { appendTurn, patchTurn, readSession, takePending, upsertSession } from '../lib/store.ts'
+import { isProjectEnabled } from '../lib/config.ts'
 import { buildExplanationPrompt } from '../lib/prompt.ts'
 import { explanationSchema } from '../lib/schema.ts'
 import { runAgy } from '../lib/agy.ts'
@@ -38,6 +39,10 @@ async function main(): Promise<void> {
   if (!isGitRepo(cwd)) return
 
   const info = repoInfo(cwd)
+
+  // The scope may have changed between the prompt and now.
+  if (!isProjectEnabled(info.root)) return
+
   const session = readSession(sessionId)
   const pending = takePending(sessionId)
 

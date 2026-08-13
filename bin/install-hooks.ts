@@ -4,9 +4,14 @@
  * settings, without disturbing anything already configured there.
  *
  *   node bin/install-hooks.ts            install into ~/.claude/settings.json
- *   node bin/install-hooks.ts --project  install into ./.claude/settings.json
+ *   node bin/install-hooks.ts --project  install into ./.claude/settings.local.json
  *   node bin/install-hooks.ts --uninstall
  *   node bin/install-hooks.ts --dry-run
+ *
+ * Prefer the global install plus `bin/projects.ts` to pick which repositories
+ * are watched; `--project` exists for the case where the scope must live inside
+ * the repository itself. It targets settings.local.json — personal, untracked —
+ * so a personal tool never lands in a settings file the team shares.
  *
  * The absolute path of the current node binary is baked into the command, so
  * the hooks keep working whatever PATH the shell that launches Claude Code has.
@@ -39,7 +44,7 @@ const dryRun = args.has('--dry-run')
 const uninstall = args.has('--uninstall')
 
 const settingsPath = args.has('--project')
-  ? resolve(process.cwd(), '.claude/settings.json')
+  ? resolve(process.cwd(), '.claude/settings.local.json')
   : join(homedir(), '.claude', 'settings.json')
 
 /** Our entries are recognised by the script path they invoke. */

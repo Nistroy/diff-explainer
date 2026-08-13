@@ -12,6 +12,7 @@
 import { readStdinJson, shortTitle } from '../lib/hookio.ts'
 import { isGitRepo, repoInfo, snapshotTree } from '../lib/git.ts'
 import { readSession, upsertSession, writePending } from '../lib/store.ts'
+import { isProjectEnabled } from '../lib/config.ts'
 import { log } from '../lib/log.ts'
 
 async function main(): Promise<void> {
@@ -23,6 +24,10 @@ async function main(): Promise<void> {
   if (!isGitRepo(cwd)) return
 
   const info = repoInfo(cwd)
+
+  // Out of scope: leave no trace, and skip the snapshot entirely.
+  if (!isProjectEnabled(info.root)) return
+
   const baselineTree = snapshotTree(cwd)
   const existing = readSession(sessionId)
 

@@ -21,14 +21,37 @@ pnpm install-hooks   # enregistre les hooks dans ~/.claude/settings.json (une sa
 pnpm dev             # http://localhost:4317
 ```
 
-Redémarre Claude Code après l'installation des hooks. Ils s'appliquent à **tous** tes projets ;
-seuls les tours qui modifient des fichiers dans un dépôt git produisent une carte.
+Redémarre Claude Code après l'installation des hooks. Seuls les tours qui modifient des fichiers
+dans un dépôt git produisent une carte.
 
 Pour retirer les hooks :
 
 ```bash
 pnpm uninstall-hooks
 ```
+
+## Choisir les projets suivis
+
+Par défaut, tous les dépôts git sont suivis. Pour restreindre :
+
+```bash
+pnpm projects                    # portée actuelle
+pnpm projects add .              # ne suivre que ce dépôt (bascule en liste blanche)
+pnpm projects add ~/code/autre   # en ajouter un second
+pnpm projects remove .           # le retirer
+pnpm projects all                # revenir à tous les dépôts
+```
+
+Les hooks restent installés une seule fois, globalement ; c'est cette liste qui décide où ils
+agissent. Sur un dépôt hors périmètre, le hook sort avant même de prendre l'empreinte de l'arbre :
+rien n'est écrit, rien n'est envoyé à Gemini.
+
+La liste vit dans `~/.diff-explainer/config.json`. En son absence, tout est suivi — une
+installation existante n'est jamais silencieusement désactivée.
+
+> Variante : `node bin/install-hooks.ts --project` inscrit les hooks dans le
+> `.claude/settings.local.json` du dépôt courant (fichier personnel, non commité). Utile si la
+> portée doit vivre dans le dépôt plutôt que dans une liste centrale.
 
 ## Fonctionnement
 
