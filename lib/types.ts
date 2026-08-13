@@ -1,0 +1,180 @@
+/** Shared types for the store, the model contract and the rendered view. */
+
+export type Severity = 'info' | 'key' | 'warning'
+export type FileStatus = 'added' | 'modified' | 'deleted' | 'renamed'
+export type TurnStatus = 'pending' | 'done' | 'error'
+export type LineType = 'add' | 'del' | 'ctx' | 'meta'
+
+/* -------------------------------------------------------------------------- */
+/* Model output                                                                */
+/* -------------------------------------------------------------------------- */
+
+export interface Annotation {
+  /** Global line number in the numbered diff handed to the model. */
+  line: number
+  /** Last line, when the annotation covers a contiguous block. */
+  through?: number
+  note: string
+  severity?: Severity
+}
+
+export interface GlossaryEntry {
+  term: string
+  plain: string
+}
+
+export interface Diagram {
+  title: string
+  mermaid: string
+}
+
+export interface ExplanationFile {
+  path: string
+  intent: string
+  annotations: Annotation[]
+}
+
+export interface Explanation {
+  headline: string
+  summary: string
+  files: ExplanationFile[]
+  glossary: GlossaryEntry[]
+  diagram?: Diagram | null
+  watchOut?: string[]
+}
+
+/* -------------------------------------------------------------------------- */
+/* Parsed diff                                                                 */
+/* -------------------------------------------------------------------------- */
+
+export interface DiffLine {
+  n: number
+  type: LineType
+  text: string
+  oldNo: number | null
+  newNo: number | null
+  /** Set by the renderer when an annotation covers this line. */
+  highlight?: boolean
+  severity?: Severity
+  /** Note rendered directly under this line. */
+  noteAfter?: Annotation
+}
+
+export interface DiffHunk {
+  n: number
+  header: string
+  context: string
+  lines: DiffLine[]
+  highlight?: boolean
+  severity?: Severity
+  noteAfter?: Annotation
+}
+
+export interface HeaderLine {
+  n: number
+  text: string
+}
+
+export interface DiffFile {
+  path: string | null
+  oldPath: string | null
+  status: FileStatus
+  binary: boolean
+  hunks: DiffHunk[]
+  headerLines: HeaderLine[]
+  /** Filled in by `buildAnnotatedFiles`. */
+  intent?: string
+  orphanNotes?: Annotation[]
+}
+
+export interface DiffStat {
+  path: string
+  added: number | null
+  removed: number | null
+}
+
+/* -------------------------------------------------------------------------- */
+/* Store records                                                               */
+/* -------------------------------------------------------------------------- */
+
+export interface Session {
+  id: string
+  createdAt: string
+  updatedAt: string
+  turnCount: number
+  cwd?: string
+  project?: string
+  branch?: string
+  title?: string
+  /** Tree sha where the last recorded turn ended; baseline fallback. */
+  lastTree?: string
+  /** Gemini conversation reused across turns and by the side chat. */
+  agyConversationId?: string
+}
+
+export interface Turn {
+  index: number
+  createdAt: string
+  status: TurnStatus
+  userPrompt: string
+  assistantMessage?: string
+  diff?: string
+  stat: DiffStat[]
+  branch?: string
+  baselineTree?: string
+  endTree?: string
+  explanation?: Explanation
+  explainedAt?: string
+  error?: string
+  truncated?: boolean
+  omittedLines?: number
+  durationSeconds?: number
+  usage?: Record<string, number>
+}
+
+export interface PendingTurn {
+  at: string
+  userPrompt: string
+  baselineTree: string
+  cwd: string
+  branch?: string
+}
+
+export interface ChatMessage {
+  at: string
+  role: 'user' | 'assistant'
+  text: string
+  glossary?: GlossaryEntry[]
+  turnIndex?: number
+  error?: string
+}
+
+/* -------------------------------------------------------------------------- */
+/* API payloads                                                                */
+/* -------------------------------------------------------------------------- */
+
+export interface TurnView {
+  index: number
+  status: TurnStatus
+  createdAt: string
+  explainedAt?: string
+  userPrompt: string
+  branch?: string
+  stat: DiffStat[]
+  error?: string
+  truncated?: boolean
+  omittedLines?: number
+  durationSeconds?: number
+  explanation: Omit<Explanation, 'files'> | null
+  files: DiffFile[]
+}
+
+export interface SessionView {
+  session: Session
+  turns: TurnView[]
+}
+
+/** Text split into plain segments and clickable glossary terms. */
+export type GlossSegment =
+  | { type: 'text'; text: string }
+  | { type: 'term'; text: string; definition: string }

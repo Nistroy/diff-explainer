@@ -1,0 +1,36 @@
+{
+  "name": "diff-explainer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Turns each Claude Code turn into a plain-language, line-annotated explanation rendered in a local Nuxt app.",
+  "scripts": {
+    "dev": "nuxt dev",
+    "build": "nuxt build",
+    "preview": "nuxt preview",
+    "postinstall": "nuxt prepare",
+    "typecheck": "vue-tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "install-hooks": "node bin/install-hooks.ts",
+    "uninstall-hooks": "node bin/install-hooks.ts --uninstall"
+  },
+  "dependencies": {
+    "mermaid": "^11.16.1",
+    "nuxt": "^4.5.2",
+    "vue": "^3.5.13",
+    "vue-router": "^4.5.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/node": "^25.3.3",
+    "tailwindcss": "^4.3.3",
+    "typescript": "^5.9.0",
+    "vitest": "^4.1.10",
+    "vue-tsc": "^3.3.9"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "packageManager": "pnpm@10.0.0"
+}
