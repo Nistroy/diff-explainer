@@ -43,6 +43,14 @@ describe('session lifecycle', () => {
     store.upsertSession('new', { updatedAt: '2026-08-01T00:00:00.000Z' })
     expect(store.listSessions().map((s) => s.id)).toEqual(['new', 'old'])
   })
+
+  it('deletes a session and its files', () => {
+    store.upsertSession('s1', { project: 'app' })
+    expect(store.readSession('s1')).not.toBeNull()
+    store.deleteSession('s1')
+    expect(store.readSession('s1')).toBeNull()
+    expect(store.listSessions()).toEqual([])
+  })
 })
 
 describe('turns', () => {

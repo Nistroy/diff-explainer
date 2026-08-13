@@ -47,3 +47,13 @@ export function formatRelative(iso?: string): string {
   const days = Math.round(hours / 24)
   return days === 1 ? 'hier' : `il y a ${days} j`
 }
+
+export async function deleteSessionApi(id: string): Promise<boolean> {
+  try {
+    await $fetch(`/api/sessions/${id}`, { method: 'DELETE' })
+    return true
+  } catch (err) {
+    console.error('Erreur lors de la suppression de la session:', err)
+    return false
+  }
+}
