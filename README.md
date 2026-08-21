@@ -31,6 +31,19 @@ Pour retirer les hooks :
 pnpm uninstall-hooks
 ```
 
+## Voir le rendu sans attendre un vrai tour
+
+```bash
+pnpm demo          # écrit une session fictive dans le store
+pnpm dev           # http://localhost:4317/s/demo-session
+pnpm demo --clean  # la retire
+```
+
+Elle couvre les quatre états qu'une carte peut prendre — expliquée, `observed` (aucun fichier
+modifié), explication en échec, explication en cours — plus le chat latéral. Les annotations y sont
+ancrées en cherchant leur ligne dans le diff, jamais par un numéro écrit à la main : un test échoue
+si une ancre se décroche.
+
 ## Choisir les projets suivis
 
 Par défaut, tous les dépôts git sont suivis. Pour restreindre :
