@@ -2,9 +2,10 @@
 
 Explique, en français et ligne par ligne, ce que Claude Code vient de changer.
 
-Deux hooks capturent chaque tour de Claude Code, Gemini (via la CLI Antigravity `agy`) en rédige
-l'explication, et une application Nuxt affiche le diff **annoté au niveau de la ligne** : la requête
-SQL obscure est expliquée juste à côté d'elle, pas dans une section à déplier plus bas.
+Deux hooks capturent chaque tour de Claude Code, son transcript fournit **le déroulé réel des
+outils lancés**, Gemini (via la CLI Antigravity `agy`) en rédige l'explication, et une application
+Nuxt affiche le diff **annoté au niveau de la ligne** : la requête SQL obscure est expliquée juste à
+côté d'elle, pas dans une section à déplier plus bas.
 
 ## Ce que ça résout
 
@@ -56,17 +57,22 @@ installation existante n'est jamais silencieusement désactivée.
 ## Fonctionnement
 
 ```
-UserPromptSubmit ─→ enregistre la demande + empreinte de l'arbre de travail
+UserPromptSubmit ─→ demande + empreinte de l'arbre + chemin du transcript
                                                     │
         (Claude travaille)                          │
                                                     ▼
-Stop ─→ empreinte finale ─→ git diff des deux ─→ worker détaché
-                                                    │
-                                          agy (Gemini, sortie structurée)
-                                                    │
-                                          ~/.diff-explainer/sessions/<id>/
-                                                    │
-                                          Nuxt (SSE) ─→ la page se complète
+Stop ─→ empreinte finale ─────────→ worker détaché
+                                          │
+                        ┌─────────────────┴─────────────────┐
+                  git diff des                     transcript JSONL de
+                  deux empreintes                  Claude Code (déroulé)
+                        └─────────────────┬─────────────────┘
+                                          │
+                                agy (Gemini, sortie structurée)
+                                          │
+                                ~/.diff-explainer/sessions/<id>/
+                                          │
+                                Nuxt (SSE) ─→ la page se complète
 ```
 
 - Le hook `Stop` rend la main en ~40 ms : l'appel à Gemini se fait dans un processus détaché, un
@@ -78,6 +84,27 @@ Stop ─→ empreinte finale ─→ git diff des deux ─→ worker détaché
   reprennent, donc le modèle a déjà lu les diffs précédents.
 - Le chat tourne en `--mode plan` avec accès **lecture seule** au dépôt : il peut ouvrir les
   fichiers voisins pour répondre, jamais en modifier un.
+
+## Le déroulé, pas seulement le résultat
+
+Un diff dit où on est arrivé, jamais comment. Or l'outil le plus utilisé par Claude Code est `Bash`
+— et une commande shell ne laisse **aucune trace dans un diff**. Un appel d'outil qui échoue avant
+de réussir non plus, alors que c'est souvent l'étape la plus instructive d'un tour.
+
+Claude Code enregistre déjà tout cela dans son propre transcript JSONL : chaque appel d'outil,
+chaque résultat (avec son échec éventuel), et la consommation réelle en tokens. Le worker le relit
+au lieu d'installer un hook `PostToolUse`, qui lancerait un processus par appel d'outil — des
+dizaines par tour — pour reconstruire, moins complètement, ce qui est déjà sur le disque.
+
+Deux conséquences visibles :
+
+- chaque carte porte une **timeline dépliable** des actions du tour, les échecs ouverts d'office ;
+- un tour qui n'a modifié **aucun fichier** (lancer les tests, une migration, une investigation)
+  produit désormais une carte au statut `observed` : le déroulé est conservé, mais aucun appel à
+  Gemini n'est dépensé puisqu'il n'y a pas de code à expliquer.
+
+Le transcript étant écrit de façon asynchrone, un résultat peut ne pas encore être sur disque au
+moment du `Stop` : la lecture réessaie tant que la dernière étape n'a pas atterri.
 
 ## Ancrage des annotations
 
@@ -106,12 +133,18 @@ Variables d'environnement utiles :
 ## Tests
 
 ```bash
-pnpm test
+pnpm test        # suite complète
+pnpm typecheck   # lib/, bin/, test/ en strict
 ```
 
 Les tests couvrent ce qui peut induire en erreur sans se voir : le parsing du diff et la stabilité
 de la numérotation, l'ancrage des annotations, le repérage des termes du glossaire, le rendu
 Markdown du chat, l'isolation du store et l'innocuité des empreintes git.
+
+S'y ajoutent la lecture du transcript (découpe d'un tour, appariement appel/résultat, détection des
+échecs, tolérance à une ligne corrompue et au retard d'écriture), l'attribution atomique des numéros
+de tour quand deux workers tournent en même temps, et un test de bout en bout qui exécute réellement
+le hook et le worker sur un dépôt git temporaire, `agy` étant le seul élément simulé.
 
 ## Prérequis
 

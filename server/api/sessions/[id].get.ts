@@ -43,6 +43,10 @@ export default defineEventHandler((event): SessionView => {
         }
       : null,
     files: buildAnnotatedFiles(turn.diff || '', turn.explanation?.files || []),
+    actions: turn.actions || [],
+    actionFailures: turn.actionFailures || 0,
+    tokens: turn.tokens,
+    model: turn.model,
   }))
 
   return { session, turns }

@@ -8,8 +8,25 @@ export interface HookPayload {
   cwd?: string
   hook_event_name?: string
   permission_mode?: string
+  /** What the running CLI sends on `UserPromptSubmit`. */
   prompt?: string
+  /** What the documentation names for the same field; accepted as a fallback. */
+  user_input?: string
   last_assistant_message?: string
+  stop_reason?: string
+}
+
+/**
+ * Context Claude Code splices into the prompt before the user's own words.
+ * It is machine-generated, so it must not end up in a session title, nor be
+ * handed to the explainer as if the user had written it.
+ */
+const INJECTED_BLOCK = /<(ide_opened_file|ide_selection|system-reminder)>[\s\S]*?<\/\1>/g
+
+/** The user's actual request, stripped of the context the IDE injected around it. */
+export function readUserPrompt(payload: HookPayload): string {
+  const raw = payload.prompt ?? payload.user_input ?? ''
+  return raw.replace(INJECTED_BLOCK, '').trim()
 }
 
 /** Reads the hook payload from stdin. Never rejects. */

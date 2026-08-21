@@ -17,13 +17,15 @@ const glossary = computed(() => props.turn.explanation?.glossary ?? [])
         tour {{ turn.index }}
       </span>
       <span class="text-[11px] text-ink-500">{{ formatRelative(turn.createdAt) }}</span>
-      <span class="font-mono text-[11px]">
-        <span class="text-add">+{{ counts.added }}</span>
-        <span class="ml-1.5 text-del">−{{ counts.removed }}</span>
-      </span>
-      <span class="text-[11px] text-ink-500">
-        {{ counts.files }} fichier{{ counts.files > 1 ? 's' : '' }}
-      </span>
+      <template v-if="counts.files">
+        <span class="font-mono text-[11px]">
+          <span class="text-add">+{{ counts.added }}</span>
+          <span class="ml-1.5 text-del">−{{ counts.removed }}</span>
+        </span>
+        <span class="text-[11px] text-ink-500">
+          {{ counts.files }} fichier{{ counts.files > 1 ? 's' : '' }}
+        </span>
+      </template>
       <span
         v-if="turn.durationSeconds"
         class="ml-auto text-[11px] text-ink-700"
@@ -38,8 +40,27 @@ const glossary = computed(() => props.turn.explanation?.glossary ?? [])
       {{ turn.userPrompt }}
     </blockquote>
 
+    <!-- What the assistant did. Leads the card when there is no explanation
+         to lead with, so a turn is never blank. -->
+    <TurnTimeline
+      v-if="!turn.explanation && turn.actions.length"
+      class="mb-4"
+      :actions="turn.actions"
+      :failures="turn.actionFailures"
+    />
+
+    <!-- Captured but not explained: nothing changed on disk, so no call was
+         spent on it. The timeline above is the whole story. -->
+    <p
+      v-if="turn.status === 'observed'"
+      class="text-[13px] leading-relaxed text-ink-500"
+    >
+      Ce tour n'a modifié aucun fichier — rien à expliquer ligne par ligne, mais le déroulé
+      ci-dessus dit ce qui a été fait.
+    </p>
+
     <!-- Pending / failed states -->
-    <div v-if="turn.status === 'pending'" class="surface rounded-xl px-4 py-6 text-center">
+    <div v-else-if="turn.status === 'pending'" class="surface rounded-xl px-4 py-6 text-center">
       <p class="text-[13px] text-ink-500">Gemini est en train de lire ce changement…</p>
     </div>
 
@@ -60,6 +81,13 @@ const glossary = computed(() => props.turn.explanation?.glossary ?? [])
       <p class="mb-5 max-w-[68ch] text-[15px] leading-relaxed text-ink-300">
         <GlossText :text="turn.explanation.summary" :glossary="glossary" />
       </p>
+
+      <TurnTimeline
+        v-if="turn.actions.length"
+        class="mb-5"
+        :actions="turn.actions"
+        :failures="turn.actionFailures"
+      />
 
       <MermaidBlock
         v-if="turn.explanation.diagram"

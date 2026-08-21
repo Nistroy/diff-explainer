@@ -7,7 +7,16 @@
  * process and the Nuxt server read the same files concurrently.
  */
 
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  linkSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { ChatMessage, PendingTurn, Session, Turn } from './types.ts'
@@ -110,13 +119,49 @@ export function readTurn(id: string, index: number): Turn | null {
   return readJson<Turn>(turnFile(join(sessionDir(id), 'turns'), index))
 }
 
+/** Highest index already claimed, so a deleted turn never frees a live number. */
+function highestIndex(dir: string): number {
+  let highest = 0
+  for (const name of readdirSync(dir)) {
+    if (!isTurnFile(name)) continue
+    const n = Number.parseInt(name, 10)
+    if (Number.isFinite(n) && n > highest) highest = n
+  }
+  return highest
+}
+
+/**
+ * Appends a turn, claiming its index atomically.
+ *
+ * Two Stop hooks can fire close enough together that both workers are alive at
+ * once. Deriving the index from a file count would then hand both the same
+ * number and let one silently overwrite the other's turn. `link()` is the
+ * primitive that settles it: it either creates the name or fails with EEXIST,
+ * with no window in between, and it publishes the file fully written — a reader
+ * never observes a half-written turn.
+ */
 export function appendTurn(id: string, turn: Partial<Turn>): Turn {
   const dir = turnsDir(id)
-  const index = readdirSync(dir).filter(isTurnFile).length + 1
-  const record = { index, createdAt: new Date().toISOString(), ...turn } as Turn
-  writeJson(turnFile(dir, index), record)
-  upsertSession(id, { turnCount: index })
-  return record
+  const tmp = join(dir, `.${process.pid}-${Date.now()}.tmp`)
+
+  try {
+    for (let index = highestIndex(dir) + 1; ; index++) {
+      const record = { index, createdAt: new Date().toISOString(), ...turn } as Turn
+      writeFileSync(tmp, `${JSON.stringify(record, null, 2)}\n`, 'utf8')
+
+      try {
+        linkSync(tmp, turnFile(dir, index))
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err
+        continue // lost the race for this index; take the next one
+      }
+
+      upsertSession(id, { turnCount: readdirSync(dir).filter(isTurnFile).length })
+      return record
+    }
+  } finally {
+    rmSync(tmp, { force: true })
+  }
 }
 
 export function patchTurn(id: string, index: number, patch: Partial<Turn>): Turn | null {

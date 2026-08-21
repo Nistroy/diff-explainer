@@ -1,0 +1,9 @@
+{
+  "//": "Nuxt's generated configs cover app/, server/ and shared/ only. The hooks, the worker and their libraries live in lib/ and bin/ and are plain Node — no generated config ever type-checked them. This project does. app/ and server/ stay out: they rely on Nuxt and Nitro auto-imports, which only the .nuxt configs declare.",
+  "extends": "./.nuxt/tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["lib/**/*.ts", "bin/**/*.ts", "test/**/*.ts"],
+  "exclude": ["node_modules", "dist", ".output"]
+}

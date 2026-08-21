@@ -9,7 +9,7 @@
  * Always exits 0 — an explanation tool must never block a prompt.
  */
 
-import { readStdinJson, shortTitle } from '../lib/hookio.ts'
+import { readStdinJson, readUserPrompt, shortTitle } from '../lib/hookio.ts'
 import { isGitRepo, repoInfo, snapshotTree } from '../lib/git.ts'
 import { readSession, upsertSession, writePending } from '../lib/store.ts'
 import { isProjectEnabled } from '../lib/config.ts'
@@ -30,20 +30,24 @@ async function main(): Promise<void> {
 
   const baselineTree = snapshotTree(cwd)
   const existing = readSession(sessionId)
+  const prompt = readUserPrompt(payload)
 
   upsertSession(sessionId, {
     cwd: info.root,
     project: info.project,
     branch: info.branch,
     // The first prompt of a session names it in the drawer.
-    title: existing?.title || shortTitle(payload.prompt),
+    title: existing?.title || shortTitle(prompt),
   })
 
   writePending(sessionId, {
-    userPrompt: payload.prompt || '',
+    userPrompt: prompt,
     baselineTree,
     cwd: info.root,
     branch: info.branch,
+    // Recorded here because `at` is written alongside it: together they bound
+    // exactly which slice of the transcript belongs to this turn.
+    transcriptPath: payload.transcript_path,
   })
 }
 

@@ -3,8 +3,9 @@
  * Detached worker: turns one finished Claude Code turn into an explanation.
  *
  *   pending baseline tree  ──┐
- *                            ├─> git diff ──> agy (Gemini) ──> store ──> UI
- *   snapshot at stop time  ──┘
+ *                            ├─> git diff ──┐
+ *   snapshot at stop time  ──┘              ├─> agy (Gemini) ──> store ──> UI
+ *   Claude Code transcript ─> tool timeline ┘
  *
  * Runs outside the turn, so latency here costs the user nothing. Every failure
  * is recorded on the turn itself rather than swallowed, so the page can show
@@ -18,6 +19,7 @@ import { isProjectEnabled } from '../lib/config.ts'
 import { buildExplanationPrompt } from '../lib/prompt.ts'
 import { explanationSchema } from '../lib/schema.ts'
 import { runAgy } from '../lib/agy.ts'
+import { readSettledTurnActivity } from '../lib/transcript.ts'
 import { log } from '../lib/log.ts'
 import type { Explanation } from '../lib/types.ts'
 
@@ -26,6 +28,8 @@ interface Job {
   cwd: string
   assistantMessage: string
   promptId: string | null
+  transcriptPath: string | null
+  stopReason: string | null
 }
 
 const jobPath = process.argv[2]
@@ -65,10 +69,42 @@ async function main(): Promise<void> {
     cwd: info.root,
   })
 
-  // A turn that changed nothing (a question, a read-only investigation) is not
-  // worth a card, and not worth a Gemini call.
+  // What the assistant actually did. The transcript is bounded by the prompt
+  // hook's timestamp, which is exactly when this turn started.
+  const activity = await readSettledTurnActivity(
+    job.transcriptPath || pending?.transcriptPath,
+    { since: pending?.at || session?.updatedAt, sessionId },
+  )
+
+  const captured = {
+    actions: activity.actions,
+    actionFailures: activity.failureCount,
+    tokens: activity.usage,
+    model: activity.model,
+  }
+
+  // A turn that touched no file used to vanish. It no longer does: running the
+  // test suite or a migration leaves nothing in a diff, yet it is precisely the
+  // work a reader cannot otherwise see. It is recorded, but not sent to Gemini —
+  // there is no code to explain, and no reason to spend a call on it.
   if (!diff.trim()) {
-    log('explain', 'empty diff, skipped', { sessionId })
+    if (!activity.actions.length) {
+      log('explain', 'empty turn, skipped', { sessionId })
+      return
+    }
+
+    appendTurn(sessionId, {
+      status: 'observed',
+      userPrompt: pending?.userPrompt || '',
+      assistantMessage,
+      stat: [],
+      branch: info.branch,
+      baselineTree: baseline,
+      endTree,
+      ...captured,
+    })
+
+    log('explain', 'no diff, timeline only', { sessionId, actions: activity.actions.length })
     return
   }
 
@@ -82,6 +118,7 @@ async function main(): Promise<void> {
     branch: info.branch,
     baselineTree: baseline,
     endTree,
+    ...captured,
   })
 
   const isFirstTurn = !session?.agyConversationId
@@ -93,6 +130,7 @@ async function main(): Promise<void> {
     project: info.project,
     branch: info.branch,
     isFirstTurn,
+    actions: activity.actions,
   })
 
   try {
@@ -124,6 +162,8 @@ async function main(): Promise<void> {
       sessionId,
       turn: turn.index,
       files: stat.length,
+      actions: activity.actions.length,
+      failures: activity.failureCount,
       seconds: result.durationSeconds,
     })
   } catch (err) {

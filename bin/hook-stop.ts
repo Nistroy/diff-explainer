@@ -39,6 +39,8 @@ async function main(): Promise<void> {
       cwd: payload.cwd || process.cwd(),
       assistantMessage: payload.last_assistant_message || '',
       promptId: payload.prompt_id || null,
+      transcriptPath: payload.transcript_path || null,
+      stopReason: payload.stop_reason || null,
     }),
     'utf8',
   )

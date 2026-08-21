@@ -7,6 +7,8 @@
  */
 
 import { capDiff, numberDiff } from './diff.ts'
+import { formatTimeline } from './timeline.ts'
+import type { ToolAction } from './transcript.ts'
 
 const HOUSE_STYLE = `Tu expliques du code à un développeur qui pilote un assistant IA. Il comprend ce que la fonctionnalité doit faire, mais pas toujours ce que la syntaxe raconte, ligne par ligne.
 
@@ -18,7 +20,9 @@ Règles de rédaction, sans exception :
 - Ne mets dans "glossary" que du vrai jargon technique. Pas de définition pour « table », « fichier », « fonction » ou « variable » : le lecteur sait déjà.
 - Pas de phrase creuse du type « améliore la maintenabilité ». Dis ce qui se passe réellement.
 - Chaque annotation cite un numéro de ligne EXACT du diff numéroté ci-dessous. Ce numéro est celui affiché avant le caractère "|". Ne l'invente pas, ne le décale pas.
-- Fournis "diagram" uniquement si un avant/après ou un enchaînement rend vraiment les choses plus claires. Sinon, omets complètement le champ.`
+- Fournis "diagram" uniquement si un avant/après ou un enchaînement rend vraiment les choses plus claires. Sinon, omets complètement le champ.
+- Tu reçois aussi le déroulé des outils que l'assistant a lancés. Sers-t'en : une commande shell, un test qui échoue puis repasse, un fichier consulté avant d'être corrigé expliquent le POURQUOI du diff. Les actions sans trace dans le diff (commandes, migrations, tests) doivent apparaître dans "summary".
+- Un échec d'outil suivi d'une correction est l'information la plus instructive d'un tour : raconte-la, ne la passe jamais sous silence.`
 
 export interface ExplanationPromptInput {
   userPrompt?: string
@@ -28,6 +32,8 @@ export interface ExplanationPromptInput {
   branch?: string
   isFirstTurn?: boolean
   maxDiffLines?: number
+  /** Tool calls of the turn, as recovered from the Claude Code transcript. */
+  actions?: ToolAction[]
 }
 
 export interface BuiltPrompt {
@@ -45,6 +51,7 @@ export function buildExplanationPrompt({
   branch,
   isFirstTurn = true,
   maxDiffLines,
+  actions = [],
 }: ExplanationPromptInput): BuiltPrompt {
   const capped = capDiff(diff, maxDiffLines ? { maxLines: maxDiffLines } : undefined)
   const numbered = numberDiff(capped.text)
@@ -62,6 +69,12 @@ Projet : ${project || 'inconnu'}${branch ? ` (branche ${branch})` : ''}
 
 ## Ce que j'ai demandé à l'assistant
 ${userPrompt?.trim() || '(demande non capturée)'}`)
+
+  const timeline = formatTimeline(actions)
+  if (timeline) {
+    parts.push(`## Ce que l'assistant a fait, étape par étape
+${timeline}`)
+  }
 
   if (assistantMessage?.trim()) {
     parts.push(`## Ce que l'assistant a répondu en fin de tour

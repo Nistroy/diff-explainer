@@ -1,8 +1,11 @@
 /** Shared types for the store, the model contract and the rendered view. */
 
+import type { ToolAction, TranscriptUsage } from './transcript.ts'
+
 export type Severity = 'info' | 'key' | 'warning'
 export type FileStatus = 'added' | 'modified' | 'deleted' | 'renamed'
-export type TurnStatus = 'pending' | 'done' | 'error'
+/** `observed` = the turn was captured but changed no file, so it was not explained. */
+export type TurnStatus = 'pending' | 'done' | 'error' | 'observed'
 export type LineType = 'add' | 'del' | 'ctx' | 'meta'
 
 /* -------------------------------------------------------------------------- */
@@ -130,6 +133,12 @@ export interface Turn {
   omittedLines?: number
   durationSeconds?: number
   usage?: Record<string, number>
+  /** What the assistant actually did, recovered from the Claude Code transcript. */
+  actions?: ToolAction[]
+  actionFailures?: number
+  /** Real token spend of the Claude Code turn itself, not of the explanation. */
+  tokens?: TranscriptUsage
+  model?: string
 }
 
 export interface PendingTurn {
@@ -138,6 +147,8 @@ export interface PendingTurn {
   baselineTree: string
   cwd: string
   branch?: string
+  /** Where Claude Code is journalling this session, read back at stop time. */
+  transcriptPath?: string
 }
 
 export interface ChatMessage {
@@ -167,6 +178,10 @@ export interface TurnView {
   durationSeconds?: number
   explanation: Omit<Explanation, 'files'> | null
   files: DiffFile[]
+  actions: ToolAction[]
+  actionFailures: number
+  tokens?: TranscriptUsage
+  model?: string
 }
 
 export interface SessionView {
