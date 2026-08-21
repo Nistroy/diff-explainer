@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { formatTimeline, formatDuration } from '../lib/timeline.ts'
-import type { ToolAction } from '../lib/transcript.ts'
+import type { ToolAction } from '../lib/types.ts'
 
 const action = (over: Partial<ToolAction> = {}): ToolAction => ({
   id: 't1',

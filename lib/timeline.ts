@@ -11,7 +11,40 @@
  * went right.
  */
 
-import { describeAction, type ToolAction } from './transcript.ts'
+import type { ToolAction } from './types.ts'
+
+/**
+ * One-line label for a tool call: what a reader scanning the timeline needs to
+ * recognise the step without unfolding it.
+ */
+export function describeAction({
+  tool,
+  input,
+}: Pick<ToolAction, 'tool' | 'input'>): string {
+  const str = (key: string): string | undefined => {
+    const value = input?.[key]
+    return typeof value === 'string' && value.trim() ? value.trim() : undefined
+  }
+
+  const flatten = (text: string) => text.replace(/\s+/g, ' ').trim()
+
+  const command = str('command')
+  if (command) return flatten(command)
+
+  const path = str('file_path') || str('path') || str('notebook_path')
+  if (path) return path
+
+  const agent = str('subagent_type')
+  if (agent) {
+    const description = str('description')
+    return description ? `${agent} — ${flatten(description)}` : agent
+  }
+
+  const pattern = str('pattern') || str('query') || str('url')
+  if (pattern) return flatten(pattern)
+
+  return tool
+}
 
 /** Tools whose result is the file itself — echoing it back teaches nothing. */
 const RESULT_NOT_WORTH_QUOTING = new Set(['Read', 'Glob', 'Grep', 'ToolSearch', 'TodoWrite', 'NotebookRead'])

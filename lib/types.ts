@@ -1,12 +1,35 @@
-/** Shared types for the store, the model contract and the rendered view. */
-
-import type { ToolAction, TranscriptUsage } from './transcript.ts'
-
 export type Severity = 'info' | 'key' | 'warning'
 export type FileStatus = 'added' | 'modified' | 'deleted' | 'renamed'
 /** `observed` = the turn was captured but changed no file, so it was not explained. */
 export type TurnStatus = 'pending' | 'done' | 'error' | 'observed'
 export type LineType = 'add' | 'del' | 'ctx' | 'meta'
+
+export interface ToolAction {
+  /** `tool_use_id`, the key that pairs a call with its result. */
+  id: string
+  tool: string
+  input: Record<string, unknown>
+  /** Result text, normalised and size-capped. Empty when it never arrived. */
+  result: string
+  /** Whether the result landed at all; an empty result is not the same as none. */
+  settled: boolean
+  resultTruncated: boolean
+  isError: boolean
+  at: string
+  /** Wall-clock time the call took, when its result carries a timestamp. */
+  durationMs: number | null
+  /** True when a subagent issued the call rather than the main loop. */
+  sidechain: boolean
+  agentType?: string
+}
+
+export interface TranscriptUsage {
+  inputTokens: number
+  outputTokens: number
+  cacheReadTokens: number
+  cacheCreationTokens: number
+  thinkingTokens: number
+}
 
 /* -------------------------------------------------------------------------- */
 /* Model output                                                                */

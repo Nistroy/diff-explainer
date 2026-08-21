@@ -21,33 +21,11 @@
 
 import { createReadStream, existsSync } from 'node:fs'
 import { createInterface } from 'node:readline'
+import type { ToolAction, TranscriptUsage } from './types.ts'
+import { describeAction } from './timeline.ts'
 
-export interface ToolAction {
-  /** `tool_use_id`, the key that pairs a call with its result. */
-  id: string
-  tool: string
-  input: Record<string, unknown>
-  /** Result text, normalised and size-capped. Empty when it never arrived. */
-  result: string
-  /** Whether the result landed at all; an empty result is not the same as none. */
-  settled: boolean
-  resultTruncated: boolean
-  isError: boolean
-  at: string
-  /** Wall-clock time the call took, when its result carries a timestamp. */
-  durationMs: number | null
-  /** True when a subagent issued the call rather than the main loop. */
-  sidechain: boolean
-  agentType?: string
-}
-
-export interface TranscriptUsage {
-  inputTokens: number
-  outputTokens: number
-  cacheReadTokens: number
-  cacheCreationTokens: number
-  thinkingTokens: number
-}
+export type { ToolAction, TranscriptUsage }
+export { describeAction }
 
 export interface TurnActivity {
   actions: ToolAction[]
@@ -291,37 +269,4 @@ export async function readSettledTurnActivity(
   }
 
   return activity
-}
-
-/**
- * One-line label for a tool call: what a reader scanning the timeline needs to
- * recognise the step without unfolding it.
- */
-export function describeAction({
-  tool,
-  input,
-}: Pick<ToolAction, 'tool' | 'input'>): string {
-  const str = (key: string): string | undefined => {
-    const value = input?.[key]
-    return typeof value === 'string' && value.trim() ? value.trim() : undefined
-  }
-
-  const flatten = (text: string) => text.replace(/\s+/g, ' ').trim()
-
-  const command = str('command')
-  if (command) return flatten(command)
-
-  const path = str('file_path') || str('path') || str('notebook_path')
-  if (path) return path
-
-  const agent = str('subagent_type')
-  if (agent) {
-    const description = str('description')
-    return description ? `${agent} — ${flatten(description)}` : agent
-  }
-
-  const pattern = str('pattern') || str('query') || str('url')
-  if (pattern) return flatten(pattern)
-
-  return tool
 }

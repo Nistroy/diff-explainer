@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { describeAction, type ToolAction } from '~~/lib/transcript.ts'
-import { formatDuration } from '~~/lib/timeline.ts'
+import { describeAction, formatDuration } from '~~/lib/timeline.ts'
+import type { ToolAction } from '~~/lib/types.ts'
 
 /**
  * What the assistant did, step by step.

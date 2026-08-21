@@ -12,8 +12,7 @@
  * failure this tool exists to prevent.
  */
 
-import type { ChatMessage, Session, Turn } from './types.ts'
-import type { ToolAction } from './transcript.ts'
+import type { ChatMessage, Session, ToolAction, Turn } from './types.ts'
 
 export const DEMO_SESSION_ID = 'demo-session'
 

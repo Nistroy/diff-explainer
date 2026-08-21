@@ -8,7 +8,7 @@
 
 import { capDiff, numberDiff } from './diff.ts'
 import { formatTimeline } from './timeline.ts'
-import type { ToolAction } from './transcript.ts'
+import type { ToolAction } from './types.ts'
 
 const HOUSE_STYLE = `Tu expliques du code à un développeur qui pilote un assistant IA. Il comprend ce que la fonctionnalité doit faire, mais pas toujours ce que la syntaxe raconte, ligne par ligne.
 
