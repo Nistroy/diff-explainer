@@ -14,7 +14,8 @@
     "test:watch": "vitest",
     "install-hooks": "node bin/install-hooks.ts",
     "uninstall-hooks": "node bin/install-hooks.ts --uninstall",
-    "projects": "node bin/projects.ts"
+    "projects": "node bin/projects.ts",
+    "demo": "node bin/demo.ts"
   },
   "dependencies": {
     "mermaid": "^11.16.1",

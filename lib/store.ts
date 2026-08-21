@@ -203,7 +203,11 @@ export function readChat(id: string): ChatMessage[] {
   return readJson<ChatMessage[]>(chatPath(id), []) ?? []
 }
 
-export function appendChat(id: string, message: Omit<ChatMessage, 'at'>): ChatMessage[] {
+/** `at` is normally stamped here; callers replaying fixed history may supply it. */
+export function appendChat(
+  id: string,
+  message: Omit<ChatMessage, 'at'> & { at?: string },
+): ChatMessage[] {
   ensureDir(sessionDir(id))
   const messages = readChat(id)
   messages.push({ at: new Date().toISOString(), ...message })
