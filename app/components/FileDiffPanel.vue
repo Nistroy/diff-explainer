@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { noteAnchors } from '~~/lib/changes.ts'
 import { IDE_TARGETS, ideFileUrl } from '~~/lib/ide.ts'
 import type { DiffFile, GlossaryEntry } from '~~/lib/types.ts'
 import type { DiffMode } from '~/composables/useUiPrefs'
@@ -38,6 +39,39 @@ const ideUrl = computed(() =>
 const ideLabel = computed(
   () => IDE_TARGETS.find((t) => t.id === ideTarget.value)?.label ?? ideTarget.value,
 )
+
+/* -------------------------------------------------------------------------- */
+/* Walking the explanations                                                   */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * The sidebar promises "4 explanations"; without a way to step through them a
+ * reader has to scroll the whole file hunting for tinted rows. This makes the
+ * promise navigable.
+ */
+const anchors = computed(() => noteAnchors(props.file))
+const cursor = ref(-1)
+
+watch(
+  () => props.file.path,
+  () => {
+    cursor.value = -1
+  },
+)
+
+function jump(delta: number) {
+  if (!anchors.value.length) return
+  const next = (cursor.value + delta + anchors.value.length) % anchors.value.length
+  cursor.value = next
+
+  const target = document.getElementById(`note-${anchors.value[next]}`)
+  if (!target) return
+  target.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  target.classList.remove('note-flash')
+  // Restart the animation even when the same note is targeted twice.
+  void target.offsetWidth
+  target.classList.add('note-flash')
+}
 </script>
 
 <template>
@@ -51,6 +85,28 @@ const ideLabel = computed(
         :title="file.path ?? ''">
         {{ file.path }}
       </span>
+
+      <!-- Step through Gemini's notes -->
+      <div
+        v-if="anchors.length"
+        class="flex shrink-0 items-center gap-1 rounded-md border border-gemini/30 bg-gemini-soft pl-2"
+      >
+        <span class="text-[11px] font-medium text-gemini">
+          ✨ {{ anchors.length }} note{{ anchors.length > 1 ? 's' : '' }}
+        </span>
+        <button
+          type="button"
+          class="px-1.5 py-1 text-[11px] text-gemini transition-opacity hover:opacity-70"
+          title="Explication précédente"
+          @click="jump(-1)"
+        >‹</button>
+        <button
+          type="button"
+          class="pr-2 pl-1.5 py-1 text-[11px] text-gemini transition-opacity hover:opacity-70"
+          title="Explication suivante"
+          @click="jump(1)"
+        >›</button>
+      </div>
 
       <!-- Split / unified -->
       <div class="flex shrink-0 overflow-hidden rounded-md border border-ink-800">

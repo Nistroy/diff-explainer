@@ -79,6 +79,12 @@ watch(
 
 const glossary = computed(() => selectedTurn.value?.explanation?.glossary ?? [])
 
+/** Scroll position is per-pane, so a new file used to open half-way down. */
+const diffPane = ref<HTMLElement | null>(null)
+watch([selectedPath, selectedTurnIndex], () => {
+  if (diffPane.value) diffPane.value.scrollTop = 0
+})
+
 /**
  * Why the diff view has nothing to show, when it has nothing to show.
  * The narration moved to the activity tab, but a turn still owes the reader a
@@ -150,25 +156,42 @@ async function onDelete() {
         />
 
         <!-- Tabs -->
-        <div class="flex shrink-0 gap-1 border-b border-ink-800 bg-ink-950 px-4">
+        <div
+          role="tablist"
+          aria-label="Vues du changement"
+          class="flex shrink-0 gap-1 border-b border-ink-800 bg-ink-950 px-4"
+        >
           <button
             v-for="option in ([['diff', '📖 Explication & Diff'], ['story', '💬 Déroulé & Activité']] as [Tab, string][])"
             :key="option[0]"
             type="button"
+            role="tab"
+            :id="`tab-${option[0]}`"
+            :aria-selected="tab === option[0]"
+            :aria-controls="`panel-${option[0]}`"
+            :tabindex="tab === option[0] ? 0 : -1"
             class="-mb-px border-b-2 px-3 py-2 text-[12.5px] transition-colors"
             :class="
               tab === option[0]
-                ? 'border-accent text-ink-100'
-                : 'border-transparent text-ink-500 hover:text-ink-300'
+                ? 'border-accent font-medium text-ink-100'
+                : 'border-transparent text-ink-400 hover:text-ink-100'
             "
             @click="tab = option[0]"
+            @keydown.left.prevent="tab = 'diff'"
+            @keydown.right.prevent="tab = 'story'"
           >
             {{ option[1] }}
           </button>
         </div>
 
         <!-- Tab: explanation & diff -->
-        <div v-if="tab === 'diff'" class="flex min-h-0 flex-1">
+        <div
+          v-if="tab === 'diff'"
+          id="panel-diff"
+          role="tabpanel"
+          aria-labelledby="tab-diff"
+          class="flex min-h-0 flex-1"
+        >
           <FileChangesSidebar
             :changes="changes"
             :selected="selectedPath"
@@ -176,7 +199,7 @@ async function onDelete() {
             @select="selectedPath = $event"
           />
 
-          <div class="min-w-0 flex-1 overflow-y-auto">
+          <div ref="diffPane" class="min-w-0 flex-1 overflow-y-auto">
             <FileDiffPanel
               v-if="selectedFile"
               :key="selectedFile.path ?? ''"
@@ -188,7 +211,7 @@ async function onDelete() {
             />
 
             <div v-else-if="diffNotice" class="px-6 py-8">
-              <p class="text-[13.5px] leading-relaxed text-ink-500">{{ diffNotice }}</p>
+              <p class="text-[13.5px] leading-relaxed text-ink-400">{{ diffNotice }}</p>
               <button
                 type="button"
                 class="mt-2 text-[12.5px] text-accent transition-opacity hover:opacity-80"
@@ -198,14 +221,20 @@ async function onDelete() {
               </button>
             </div>
 
-            <p v-else class="px-6 py-8 text-[13px] text-ink-500">
+            <p v-else class="px-6 py-8 text-[13px] text-ink-400">
               Sélectionne un fichier à gauche pour voir son diff.
             </p>
           </div>
         </div>
 
         <!-- Tab: the three actors, in order -->
-        <div v-else class="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+        <div
+          v-else
+          id="panel-story"
+          role="tabpanel"
+          aria-labelledby="tab-story"
+          class="min-h-0 flex-1 overflow-y-auto px-6 py-5"
+        >
           <div v-if="selectedTurn" class="mx-auto max-w-4xl space-y-5">
             <UserPromptCard :turn="selectedTurn" :project="session?.project" />
             <ClaudeActivityCard :turn="selectedTurn" />

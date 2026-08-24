@@ -20,7 +20,7 @@ const lineTone = (type: string) =>
     ? 'bg-add-bg text-ink-100'
     : type === 'del'
       ? 'bg-del-bg text-ink-300'
-      : 'text-ink-500'
+      : 'text-ink-400'
 
 const marker = (type: string) => (type === 'add' ? '+' : type === 'del' ? '−' : ' ')
 </script>
@@ -33,13 +33,19 @@ const marker = (type: string) => (type === 'add' ? '+' : type === 'del' ? '−' 
 
     <div v-for="hunk in file.hunks" v-else :key="hunk.n" class="border-b border-ink-800 last:border-0">
       <div
-        class="flex items-baseline gap-2 bg-ink-900/60 px-4 py-1 font-mono text-[11px] text-ink-600"
+        class="flex items-baseline gap-2 bg-ink-900/70 px-4 py-1 font-mono text-[11px] text-ink-400"
       >
         <span>{{ hunk.header.split('@@')[1] ? `@@${hunk.header.split('@@')[1]}@@` : hunk.header }}</span>
-        <span v-if="hunk.context" class="truncate">{{ hunk.context }}</span>
+        <span v-if="hunk.context" class="truncate text-ink-500">{{ hunk.context }}</span>
       </div>
 
-      <AnnotatedLineWidget v-if="hunk.noteAfter" :note="hunk.noteAfter" :glossary="glossary" />
+      <AnnotatedLineWidget
+        v-if="hunk.noteAfter"
+        :note="hunk.noteAfter"
+        :anchor="hunk.n"
+        indent="6.5rem"
+        :glossary="glossary"
+      />
 
       <template v-for="line in hunk.lines" :key="line.n">
         <div
@@ -53,12 +59,26 @@ const marker = (type: string) => (type === 'add' ? '+' : type === 'del' ? '−' 
               : 'border-l-transparent',
           ]"
         >
-          <span class="w-11 shrink-0 select-none pr-2 text-right text-ink-700">
-            {{ line.oldNo ?? '' }}
-          </span>
-          <span class="w-11 shrink-0 select-none pr-3 text-right text-ink-700">
-            {{ line.newNo ?? '' }}
-          </span>
+          <span
+            class="w-11 shrink-0 select-none pr-2 text-right"
+            :class="
+              line.highlight
+                ? line.severity === 'warning'
+                  ? 'text-warn'
+                  : 'text-gemini'
+                : 'text-ink-700'
+            "
+          >{{ line.oldNo ?? '' }}</span>
+          <span
+            class="w-11 shrink-0 select-none pr-3 text-right"
+            :class="
+              line.highlight
+                ? line.severity === 'warning'
+                  ? 'text-warn'
+                  : 'text-gemini'
+                : 'text-ink-700'
+            "
+          >{{ line.newNo ?? '' }}</span>
           <span
             class="w-4 shrink-0 select-none"
             :class="line.type === 'add' ? 'text-add' : line.type === 'del' ? 'text-del' : ''"
@@ -70,6 +90,8 @@ const marker = (type: string) => (type === 'add' ? '+' : type === 'del' ? '−' 
           v-if="line.noteAfter"
           :note="line.noteAfter"
           :side="line.type === 'del' ? 'left' : line.type === 'add' ? 'right' : 'both'"
+          :anchor="line.n"
+          indent="6.5rem"
           :glossary="glossary"
         />
       </template>

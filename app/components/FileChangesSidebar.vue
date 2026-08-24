@@ -47,51 +47,52 @@ const badgeTone = (badge: string) =>
       >
     </header>
 
-    <div class="min-h-0 flex-1 overflow-y-auto py-1">
-      <p v-if="!changes.length" class="px-3 py-3 text-[12px] leading-relaxed text-ink-600">
+    <ul class="min-h-0 flex-1 list-none overflow-y-auto py-1">
+      <li v-if="!changes.length" class="px-3 py-3 text-[12px] leading-relaxed text-ink-400">
         {{ emptyLabel || "Ce tour n'a modifié aucun fichier." }}
-      </p>
-      <p v-else-if="!visible.length" class="px-3 py-3 text-[12px] text-ink-600">
+      </li>
+      <li v-else-if="!visible.length" class="px-3 py-3 text-[12px] text-ink-400">
         Aucun fichier ne correspond.
-      </p>
+      </li>
 
-      <button
-        v-for="change in visible"
-        :key="change.path"
-        type="button"
-        class="flex w-full items-center gap-2 border-l-2 px-2.5 py-1.5 text-left transition-colors"
-        :class="
-          change.path === selected
-            ? 'border-l-accent bg-ink-850'
-            : 'border-l-transparent hover:bg-ink-850/60'
-        "
-        :title="change.path"
-        @click="$emit('select', change.path)"
-      >
-        <span
-          class="w-4 shrink-0 rounded text-center font-mono text-[10px] font-semibold leading-4"
-          :class="badgeTone(change.badge)"
-        >{{ change.badge }}</span>
-
-        <span class="min-w-0 flex-1">
-          <span class="block truncate font-mono text-[12px] text-ink-100">{{ change.name }}</span>
-          <span v-if="change.dir" class="block truncate font-mono text-[10.5px] text-ink-600">
-            {{ change.dir }}
-          </span>
-        </span>
-
-        <span class="shrink-0 text-right">
-          <span class="block font-mono text-[10.5px] leading-tight">
-            <span v-if="change.added" class="text-add">+{{ change.added }}</span>
-            <span v-if="change.removed" class="ml-1 text-del">−{{ change.removed }}</span>
-          </span>
+      <li v-for="change in visible" :key="change.path">
+        <button
+          type="button"
+          class="flex w-full items-center gap-2 border-l-2 px-2.5 py-1.5 text-left transition-colors"
+          :class="
+            change.path === selected
+              ? 'border-l-accent bg-ink-850'
+              : 'border-l-transparent hover:bg-ink-850/60'
+          "
+          :title="change.path"
+          :aria-current="change.path === selected ? 'true' : undefined"
+          @click="$emit('select', change.path)"
+        >
           <span
-            v-if="change.annotations"
-            class="block text-[10px] leading-tight text-gemini"
-            :title="`${change.annotations} explication${change.annotations > 1 ? 's' : ''} de Gemini`"
-          >✨ {{ change.annotations }}</span>
-        </span>
-      </button>
-    </div>
+            class="w-4 shrink-0 rounded text-center font-mono text-[10px] font-semibold leading-4"
+            :class="badgeTone(change.badge)"
+          >{{ change.badge }}</span>
+
+          <span class="min-w-0 flex-1">
+            <span class="block truncate font-mono text-[12px] text-ink-100">{{ change.name }}</span>
+            <span v-if="change.dir" class="block truncate font-mono text-[10.5px] text-ink-500">
+              {{ change.dir }}
+            </span>
+          </span>
+
+          <span class="shrink-0 text-right">
+            <span class="block font-mono text-[10.5px] leading-tight">
+              <span v-if="change.added" class="text-add">+{{ change.added }}</span>
+              <span v-if="change.removed" class="ml-1 text-del">−{{ change.removed }}</span>
+            </span>
+            <span
+              v-if="change.annotations"
+              class="mt-0.5 inline-block rounded-full bg-gemini-soft px-1.5 text-[10px] font-medium leading-4 text-gemini"
+              :title="`${change.annotations} explication${change.annotations > 1 ? 's' : ''} de Gemini`"
+            >✨ {{ change.annotations }}</span>
+          </span>
+        </button>
+      </li>
+    </ul>
   </aside>
 </template>

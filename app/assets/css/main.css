@@ -48,6 +48,16 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/*
+ * Keyboard focus was invisible everywhere, which made the whole page
+ * unusable without a mouse. One ring, on every focusable element.
+ */
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
 /* A single scrollbar treatment, so the three panes look like one surface. */
 * {
   scrollbar-width: thin;
@@ -73,4 +83,45 @@ body {
 
 @utility split-full {
   grid-column: 1 / -1;
+}
+
+/* Half a row: the gutter, the marker and the code of one side. */
+@utility split-half {
+  grid-column: span 3;
+}
+
+/*
+ * A cell with no counterpart on the other side. Left plain it reads as an empty
+ * line of code, which is a different statement — the hatching says "no line
+ * here at all".
+ */
+@utility diff-void {
+  background-image: repeating-linear-gradient(
+    45deg,
+    transparent,
+    transparent 6px,
+    var(--color-ink-900) 6px,
+    var(--color-ink-900) 7px
+  );
+}
+
+/* Scrolled-to note: a brief pulse, so the jump lands somewhere visible. */
+@keyframes note-flash {
+  from {
+    box-shadow: 0 0 0 3px var(--color-accent);
+  }
+  to {
+    box-shadow: 0 0 0 3px transparent;
+  }
+}
+
+.note-flash {
+  animation: note-flash 1.2s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note-flash {
+    animation: none;
+    outline: 2px solid var(--color-accent);
+  }
 }
