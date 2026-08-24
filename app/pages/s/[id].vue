@@ -79,6 +79,71 @@ watch(
 
 const glossary = computed(() => selectedTurn.value?.explanation?.glossary ?? [])
 
+/* -------------------------------------------------------------------------- */
+/* Keyboard                                                                   */
+/* -------------------------------------------------------------------------- */
+
+const helpOpen = ref(false)
+const diffPanel = ref<{ jump: (delta: number) => void } | null>(null)
+const chatFocusRequest = useChatFocusRequest()
+
+/** Steps through a list by offset, stopping at both ends rather than wrapping. */
+function step<T>(list: T[], current: T | null, delta: number): T | null {
+  if (!list.length) return null
+  const at = current === null ? -1 : list.indexOf(current)
+  const next = Math.min(Math.max(at + delta, 0), list.length - 1)
+  return list[next] ?? null
+}
+
+/** File and note shortcuts only mean something on the diff tab, so they open it. */
+function onDiffTab(run: () => void) {
+  tab.value = 'diff'
+  run()
+}
+
+useShortcuts({
+  'file-next': () =>
+    onDiffTab(() => {
+      selectedPath.value = step(changes.value.map((c) => c.path), selectedPath.value, 1)
+    }),
+  'file-prev': () =>
+    onDiffTab(() => {
+      selectedPath.value = step(changes.value.map((c) => c.path), selectedPath.value, -1)
+    }),
+  'note-next': () => onDiffTab(() => nextTick(() => diffPanel.value?.jump(1))),
+  'note-prev': () => onDiffTab(() => nextTick(() => diffPanel.value?.jump(-1))),
+  'turn-next': () => {
+    selectedTurnIndex.value = step(turns.value.map((t) => t.index), selectedTurnIndex.value, 1)
+  },
+  'turn-prev': () => {
+    selectedTurnIndex.value = step(turns.value.map((t) => t.index), selectedTurnIndex.value, -1)
+  },
+  'tab-toggle': () => {
+    tab.value = tab.value === 'diff' ? 'story' : 'diff'
+  },
+  'toggle-mode': () => {
+    diffMode.value = diffMode.value === 'split' ? 'unified' : 'split'
+  },
+  'toggle-chat': () => {
+    chatOpen.value = !chatOpen.value
+  },
+  'focus-chat': async () => {
+    chatOpen.value = true
+    await nextTick()
+    chatFocusRequest.value += 1
+  },
+  help: () => {
+    helpOpen.value = !helpOpen.value
+  },
+  escape: () => {
+    if (helpOpen.value) {
+      helpOpen.value = false
+      return
+    }
+    ;(document.activeElement as HTMLElement | null)?.blur()
+  },
+})
+
 /** Scroll position is per-pane, so a new file used to open half-way down. */
 const diffPane = ref<HTMLElement | null>(null)
 watch([selectedPath, selectedTurnIndex], () => {
@@ -126,8 +191,17 @@ async function onDelete() {
         <div class="flex shrink-0 items-center gap-2">
           <button
             type="button"
+            class="rounded-lg border border-ink-800 bg-ink-900 px-2.5 py-1.5 text-[12px] text-ink-400 transition-colors hover:text-ink-100"
+            title="Raccourcis clavier (?)"
+            @click="helpOpen = true"
+          >
+            ⌨
+          </button>
+
+          <button
+            type="button"
             class="rounded-lg border border-ink-800 bg-ink-900 px-3 py-1.5 text-[12px] text-ink-400 transition-colors hover:text-ink-100"
-            :title="chatOpen ? 'Masquer les questions' : 'Afficher les questions'"
+            :title="chatOpen ? 'Masquer les questions (c)' : 'Afficher les questions (c)'"
             @click="chatOpen = !chatOpen"
           >
             💬 {{ chatOpen ? 'Masquer' : 'Questions' }}
@@ -202,6 +276,7 @@ async function onDelete() {
           <div ref="diffPane" class="min-w-0 flex-1 overflow-y-auto">
             <FileDiffPanel
               v-if="selectedFile"
+              ref="diffPanel"
               :key="selectedFile.path ?? ''"
               :file="selectedFile"
               :root="session?.cwd"
@@ -245,5 +320,7 @@ async function onDelete() {
     </div>
 
     <ChatPanel v-if="chatOpen" :session-id="id" :ready="chatReady" />
+
+    <ShortcutHelp v-if="helpOpen" @close="helpOpen = false" />
   </div>
 </template>

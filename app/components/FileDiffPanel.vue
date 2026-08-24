@@ -59,6 +59,8 @@ watch(
   },
 )
 
+defineExpose({ jump })
+
 function jump(delta: number) {
   if (!anchors.value.length) return
   const next = (cursor.value + delta + anchors.value.length) % anchors.value.length
