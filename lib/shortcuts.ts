@@ -41,8 +41,8 @@ export const SHORTCUTS: Shortcut[] = [
   { action: 'turn-next', keys: ['l'], label: 'Changement suivant', group: 'Naviguer' },
   { action: 'turn-prev', keys: ['h'], label: 'Changement précédent', group: 'Naviguer' },
 
-  { action: 'note-next', keys: ['n'], label: 'Explication suivante', group: 'Explications' },
-  { action: 'note-prev', keys: ['p'], label: 'Explication précédente', group: 'Explications' },
+  { action: 'note-next', keys: ['p'], label: 'Explication suivante', group: 'Explications' },
+  { action: 'note-prev', keys: ['n'], label: 'Explication précédente', group: 'Explications' },
 
   { action: 'tab-toggle', keys: ['t'], label: "Changer d'onglet", group: 'Affichage' },
   { action: 'toggle-mode', keys: ['s'], label: 'Côte à côte / ligne par ligne', group: 'Affichage' },

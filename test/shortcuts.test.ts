@@ -5,8 +5,8 @@ describe('resolveShortcut', () => {
   it('maps every documented key to its action', () => {
     expect(resolveShortcut({ key: 'k' })).toBe('file-next')
     expect(resolveShortcut({ key: 'j' })).toBe('file-prev')
-    expect(resolveShortcut({ key: 'n' })).toBe('note-next')
-    expect(resolveShortcut({ key: 'p' })).toBe('note-prev')
+    expect(resolveShortcut({ key: 'p' })).toBe('note-next')
+    expect(resolveShortcut({ key: 'n' })).toBe('note-prev')
     expect(resolveShortcut({ key: 'l' })).toBe('turn-next')
     expect(resolveShortcut({ key: 'h' })).toBe('turn-prev')
     expect(resolveShortcut({ key: 't' })).toBe('tab-toggle')
