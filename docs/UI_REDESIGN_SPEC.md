@@ -151,7 +151,8 @@ La spec initiale laissait trois points ouverts. Ils ont été arbitrés :
 | `app/components/AnnotatedDiff.vue` | Rendu unifié — l'échappatoire pour écran étroit. Réduit au strict rendu des hunks. |
 | `app/components/AnnotatedLineWidget.vue` | Carte de note Gemini, intercalée sous la ligne annotée, dans les deux modes. |
 | `app/components/TurnSelector.vue` | Barre horizontale des changements de la discussion, avec pastille d'état et compteurs. |
-| `app/pages/s/[id].vue` | Assemblage : header, sélecteur, onglets, sidebar, diff, chat repliable. |
+| `app/components/ShortcutHelp.vue` | Panneau modal des raccourcis, rendu depuis la même liste que le dispatcher. |
+| `app/pages/s/[id].vue` | Assemblage : header, sélecteur, onglets, sidebar, diff, chat repliable, raccourcis clavier. |
 
 `app/components/TurnCard.vue` a été supprimé : les trois cartes d'acteurs le remplacent.
 
@@ -176,6 +177,11 @@ La spec initiale laissait trois points ouverts. Ils ont été arbitrés :
   droite), pour ne pas perdre le repère avant/après en cours de défilement.
 - **Position de défilement.** Elle est remise à zéro au changement de fichier ou de tour : le
   volet étant partagé, on ouvrait le fichier suivant à mi-hauteur.
+- **Pilotage au clavier.** Toute la page se conduit sans souris. Les touches sont disposées
+  spatialement — `j`/`k` parcourent la liste verticale de fichiers, `h`/`l` la barre horizontale de
+  changements — et n'utilisent **aucun modificateur** : ni chiffres ni crochets, qui exigent Shift
+  ou AltGr en AZERTY. Un test le vérifie. Le panneau `?` est rendu depuis la même liste que le
+  dispatcher, donc il ne peut pas documenter un raccourci inexistant.
 
 ## 8. Couche `lib/` (testée)
 
@@ -187,6 +193,7 @@ La logique de présentation reste hors des composants, comme le reste du projet.
 | `lib/changes.ts` | Modèle de la sidebar : badge, compteurs, nombre d'annotations. Préfère `git diff --numstat` au diff parsé, qui a pu être tronqué par `capDiff`. | `test/changes.test.ts` |
 | `lib/ide.ts` | Construit `<scheme>://file/<chemin absolu>[:ligne]`. Sans dépendance Node, donc utilisable côté client ; refuse tout chemin qui sortirait de la racine du dépôt. | `test/ide.test.ts` |
 | `lib/changes.ts → noteAnchors` | Numéros de ligne portant une note, dans l'ordre de lecture. Alimente le parcours des explications. | `test/changes.test.ts` |
+| `lib/shortcuts.ts` | Table des raccourcis et règle unique décidant si une frappe revient à la page ou au champ en cours de saisie. `Échap` est le seul raccourci qui survit à un champ texte. | `test/shortcuts.test.ts` |
 
 `normalisePath` a été déplacé de `lib/render.ts` vers `lib/diff.ts` et exporté, pour que la
 normalisation des chemins reste unique.
