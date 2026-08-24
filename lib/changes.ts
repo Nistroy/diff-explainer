@@ -79,3 +79,19 @@ export function fileChanges(files: DiffFile[], stat: DiffStat[] = []): FileChang
     }
   })
 }
+
+/**
+ * Global diff line numbers carrying a note, in reading order.
+ *
+ * Drives the "jump to the next explanation" control: a reader who opened a file
+ * because the sidebar promised four notes should not have to hunt for them.
+ * Orphan notes are left out — they have no line to scroll to.
+ */
+export function noteAnchors(file: DiffFile): number[] {
+  const anchors: number[] = []
+  for (const hunk of file.hunks) {
+    if (hunk.noteAfter) anchors.push(hunk.n)
+    for (const line of hunk.lines) if (line.noteAfter) anchors.push(line.n)
+  }
+  return anchors
+}

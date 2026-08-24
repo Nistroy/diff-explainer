@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { buildAnnotatedFiles } from '../lib/render.ts'
-import { fileChanges } from '../lib/changes.ts'
+import { fileChanges, noteAnchors } from '../lib/changes.ts'
 
 const DIFF = `diff --git a/src/api.ts b/src/api.ts
 --- a/src/api.ts
@@ -75,5 +75,47 @@ describe('fileChanges', () => {
 
   it('returns an empty list for a turn that changed nothing', () => {
     expect(fileChanges([])).toEqual([])
+  })
+})
+
+describe('noteAnchors', () => {
+  const annotated = buildAnnotatedFiles(DIFF, [
+    {
+      path: 'db/0007.sql',
+      intent: '',
+      annotations: [
+        { line: 15, note: 'Second, on the policy.' },
+        { line: 14, note: 'First, on the alter.' },
+      ],
+    },
+  ])
+
+  it('lists every anchored note in the order the file reads', () => {
+    expect(noteAnchors(annotated[1]!)).toEqual([14, 15])
+  })
+
+  it('includes a note anchored on a hunk header, before the lines it covers', () => {
+    const onHunk = buildAnnotatedFiles(DIFF, [
+      {
+        path: 'db/0007.sql',
+        intent: '',
+        annotations: [
+          { line: 15, note: 'On a line.' },
+          { line: 13, note: 'On the hunk.' },
+        ],
+      },
+    ])
+    expect(noteAnchors(onHunk[1]!)).toEqual([13, 15])
+  })
+
+  it('returns nothing for a file the model did not annotate', () => {
+    expect(noteAnchors(annotated[0]!)).toEqual([])
+  })
+
+  it('ignores orphan notes, which have no line to scroll to', () => {
+    const orphaned = buildAnnotatedFiles(DIFF, [
+      { path: 'src/api.ts', intent: '', annotations: [{ line: 9999, note: 'Nowhere.' }] },
+    ])
+    expect(noteAnchors(orphaned[0]!)).toEqual([])
   })
 })
