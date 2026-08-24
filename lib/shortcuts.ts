@@ -36,22 +36,22 @@ export interface Shortcut {
 
 // prettier-ignore
 export const SHORTCUTS: Shortcut[] = [
-  { action: "file-next", keys: ["j"], label: "Fichier suivant", group: "Naviguer" },
-  { action: "file-prev", keys: ["k"], label: "Fichier précédent", group: "Naviguer" },
-  { action: "turn-next", keys: ["l"], label: "Changement suivant", group: "Naviguer" },
-  { action: "turn-prev", keys: ["h"], label: "Changement précédent", group: "Naviguer" },
+  { action: 'file-next', keys: ['k'], label: 'Fichier suivant', group: 'Naviguer' },
+  { action: 'file-prev', keys: ['j'], label: 'Fichier précédent', group: 'Naviguer' },
+  { action: 'turn-next', keys: ['l'], label: 'Changement suivant', group: 'Naviguer' },
+  { action: 'turn-prev', keys: ['h'], label: 'Changement précédent', group: 'Naviguer' },
 
-  { action: "note-next", keys: ["n"], label: "Explication suivante", group: "Explications" },
-  { action: "note-prev", keys: ["p"], label: "Explication précédente", group: "Explications" },
+  { action: 'note-next', keys: ['n'], label: 'Explication suivante', group: 'Explications' },
+  { action: 'note-prev', keys: ['p'], label: 'Explication précédente', group: 'Explications' },
 
-  { action: "tab-toggle", keys: ["t"], label: "Changer d'onglet", group: "Affichage" },
-  { action: "toggle-mode", keys: ["s"], label: "Côte à côte / ligne par ligne", group: "Affichage" },
-  { action: "toggle-chat", keys: ["c"], label: "Afficher ou masquer le chat", group: "Affichage" },
+  { action: 'tab-toggle', keys: ['t'], label: "Changer d'onglet", group: 'Affichage' },
+  { action: 'toggle-mode', keys: ['s'], label: 'Côte à côte / ligne par ligne', group: 'Affichage' },
+  { action: 'toggle-chat', keys: ['c'], label: 'Afficher ou masquer le chat', group: 'Affichage' },
 
-  { action: "focus-chat", keys: ["/"], label: "Écrire une question", group: "Questions" },
-  { action: "help", keys: ["?"], label: "Afficher les raccourcis", group: "Questions" },
-  { action: "escape", keys: ["Escape"], label: "Fermer / quitter le champ", group: "Questions" },
-];
+  { action: 'focus-chat', keys: ['/'], label: 'Écrire une question', group: 'Questions' },
+  { action: 'help', keys: ['?'], label: 'Afficher les raccourcis', group: 'Questions' },
+  { action: 'escape', keys: ['Escape'], label: 'Fermer / quitter le champ', group: 'Questions' },
+]
 
 const BY_KEY = new Map<string, ShortcutAction>(
   SHORTCUTS.flatMap((shortcut) => shortcut.keys.map((key) => [key, shortcut.action] as const)),

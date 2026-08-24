@@ -3,8 +3,8 @@ import { SHORTCUTS, resolveShortcut } from '../lib/shortcuts.ts'
 
 describe('resolveShortcut', () => {
   it('maps every documented key to its action', () => {
-    expect(resolveShortcut({ key: 'j' })).toBe('file-next')
-    expect(resolveShortcut({ key: 'k' })).toBe('file-prev')
+    expect(resolveShortcut({ key: 'k' })).toBe('file-next')
+    expect(resolveShortcut({ key: 'j' })).toBe('file-prev')
     expect(resolveShortcut({ key: 'n' })).toBe('note-next')
     expect(resolveShortcut({ key: 'p' })).toBe('note-prev')
     expect(resolveShortcut({ key: 'l' })).toBe('turn-next')
@@ -47,7 +47,7 @@ describe('resolveShortcut', () => {
   })
 
   it('fires normally when focus sits on a button', () => {
-    expect(resolveShortcut({ key: 'j', tagName: 'BUTTON' })).toBe('file-next')
+    expect(resolveShortcut({ key: 'k', tagName: 'BUTTON' })).toBe('file-next')
   })
 
   it('is case-sensitive, so a capital letter is not a stray trigger', () => {
