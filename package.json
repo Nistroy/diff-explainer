@@ -6,6 +6,7 @@
   "description": "Turns each Claude Code turn into a plain-language, line-annotated explanation rendered in a local Nuxt app.",
   "scripts": {
     "dev": "nuxt dev",
+    "start": "nuxt dev",
     "build": "nuxt build",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",

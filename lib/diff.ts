@@ -11,6 +11,17 @@ import type { DiffFile, DiffHunk } from './types.ts'
 
 const HUNK_HEADER = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@ ?(.*)$/
 
+/**
+ * Normalises a path so `b/foo.sql`, `/foo.sql` and `foo.sql` compare equal.
+ * Shared by every module that has to match a model-supplied path against a
+ * parsed one.
+ */
+export function normalisePath(path: string | null | undefined): string {
+  return String(path || '')
+    .replace(/^[ab]\//, '')
+    .replace(/^\/+/, '')
+}
+
 /** Strips git's `a/` and `b/` path prefixes. */
 function stripPrefix(path: string): string | null {
   if (path === '/dev/null') return null

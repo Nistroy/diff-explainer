@@ -27,6 +27,7 @@ export default defineEventHandler((event): SessionView => {
     createdAt: turn.createdAt,
     explainedAt: turn.explainedAt,
     userPrompt: turn.userPrompt,
+    assistantMessage: turn.assistantMessage,
     branch: turn.branch,
     stat: turn.stat || [],
     error: turn.error,
