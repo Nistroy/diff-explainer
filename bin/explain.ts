@@ -20,6 +20,7 @@ import { buildExplanationPrompt } from '../lib/prompt.ts'
 import { explanationSchema } from '../lib/schema.ts'
 import { runAgy } from '../lib/agy.ts'
 import { readSettledTurnActivity } from '../lib/transcript.ts'
+import { isInterrupted } from '../lib/hookio.ts'
 import { log } from '../lib/log.ts'
 import type { Explanation } from '../lib/types.ts'
 
@@ -40,6 +41,14 @@ async function main(): Promise<void> {
   rmSync(jobPath, { force: true })
 
   const { sessionId, cwd, assistantMessage } = job
+
+  // If the conversation was interrupted by the user, do not generate a report.
+  if (isInterrupted(job.stopReason)) {
+    log('explain', 'turn interrupted, skipped', { sessionId, stopReason: job.stopReason })
+    takePending(sessionId)
+    return
+  }
+
   if (!isGitRepo(cwd)) return
 
   const info = repoInfo(cwd)
@@ -83,32 +92,18 @@ async function main(): Promise<void> {
     model: activity.model,
   }
 
-  // A turn that touched no file used to vanish. It no longer does: running the
-  // test suite or a migration leaves nothing in a diff, yet it is precisely the
-  // work a reader cannot otherwise see. It is recorded, but not sent to Gemini —
-  // there is no code to explain, and no reason to spend a call on it.
-  if (!diff.trim()) {
-    if (!activity.actions.length) {
-      log('explain', 'empty turn, skipped', { sessionId })
-      return
-    }
-
-    appendTurn(sessionId, {
-      status: 'observed',
-      userPrompt: pending?.userPrompt || '',
-      assistantMessage,
-      stat: [],
-      branch: info.branch,
-      baselineTree: baseline,
-      endTree,
-      ...captured,
-    })
-
-    log('explain', 'no diff, timeline only', { sessionId, actions: activity.actions.length })
+  // A turn that changed nothing, ran nothing, asked nothing and answered nothing is skipped.
+  if (
+    !diff.trim() &&
+    !activity.actions.length &&
+    !pending?.userPrompt?.trim() &&
+    !assistantMessage.trim()
+  ) {
+    log('explain', 'empty turn, skipped', { sessionId })
     return
   }
 
-  const stat = diffStat(cwd, baseline, endTree)
+  const stat = diff.trim() ? diffStat(cwd, baseline, endTree) : []
   const turn = appendTurn(sessionId, {
     status: 'pending',
     userPrompt: pending?.userPrompt || '',

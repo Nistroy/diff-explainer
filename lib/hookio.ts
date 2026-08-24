@@ -66,3 +66,13 @@ export function shortTitle(prompt: string | undefined, max = 70): string {
   if (!flat) return 'Sans titre'
   return flat.length <= max ? flat : `${flat.slice(0, max - 1)}…`
 }
+
+/**
+ * Detects if a turn was interrupted by the user (e.g. Ctrl+C / Escape / cancel in Claude Code).
+ * Claude Code sends stop_reason like 'interrupted', 'user_interrupted', etc.
+ */
+export function isInterrupted(stopReason?: string | null): boolean {
+  if (!stopReason || typeof stopReason !== 'string') return false
+  const lower = stopReason.toLowerCase().trim()
+  return lower.includes('interrupt') || lower.includes('cancel') || lower.includes('abort')
+}

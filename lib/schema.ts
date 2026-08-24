@@ -15,16 +15,17 @@ export const explanationSchema = {
     headline: {
       type: 'string',
       description:
-        "Une seule phrase, en français courant et accentué, qui dit ce que ce tour a changé. Pas de nom de fonction, pas de jargon.",
+        "Une seule phrase, en français courant et accentué, qui résume ce que ce tour a fait ou expliqué. Pas de nom de fonction, pas de jargon.",
     },
     summary: {
       type: 'string',
       description:
-        "Deux à quatre phrases : ce que ça change concrètement pour l'application et pour l'utilisateur final.",
+        "Deux à quatre phrases : ce qui a été fait, recherché, exécuté ou expliqué lors de ce tour, et ce que ça change concrètement.",
     },
     files: {
       type: 'array',
-      description: 'Un élément par fichier modifié, dans l’ordre du diff.',
+      description:
+        'Un élément par fichier modifié, dans l’ordre du diff. Tableau vide si aucun fichier n’a été modifié.',
       items: {
         type: 'object',
         additionalProperties: false,

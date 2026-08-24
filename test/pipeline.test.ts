@@ -192,7 +192,7 @@ describe('a full turn, hook to store', () => {
     expect(prompt).toContain('PASS 1 test')
   })
 
-  it('still records a turn that ran commands but changed no file', async () => {
+  it('records and explains a turn that ran commands but changed no file', async () => {
     const sessionId = 'session-readonly'
     const transcriptPath = join(home, 'transcript.jsonl')
 
@@ -218,20 +218,20 @@ describe('a full turn, hook to store', () => {
 
     const turn = store.readTurn(sessionId, 1)!
 
-    expect(turn.status).toBe('observed')
+    expect(turn.status).toBe('done')
     expect(turn.actions).toHaveLength(1)
-    // No code changed, so no explanation was bought.
-    expect(turn.explanation).toBeUndefined()
+    expect(turn.explanation?.headline).toBe(EXPLANATION.headline)
+    expect(turn.stat).toEqual([])
   })
 
-  it('records nothing at all for a turn that neither changed nor ran anything', async () => {
-    const sessionId = 'session-idle'
+  it('records and explains a conversational turn with no tool calls and no diff', async () => {
+    const sessionId = 'session-chat-only'
     const transcriptPath = join(home, 'transcript.jsonl')
 
     await runHook('bin/hook-prompt.ts', {
       session_id: sessionId,
       cwd: repo,
-      prompt: 'Merci',
+      prompt: 'Comment fonctionne ce projet ?',
       transcript_path: transcriptPath,
     })
     writeFileSync(transcriptPath, '')
@@ -239,7 +239,63 @@ describe('a full turn, hook to store', () => {
     await runWorker({
       sessionId,
       cwd: repo,
-      assistantMessage: 'De rien.',
+      assistantMessage: 'Ce projet est une application...',
+      promptId: null,
+      transcriptPath,
+      stopReason: 'end_turn',
+    })
+
+    const turn = store.readTurn(sessionId, 1)!
+
+    expect(turn.status).toBe('done')
+    expect(turn.userPrompt).toBe('Comment fonctionne ce projet ?')
+    expect(turn.assistantMessage).toBe('Ce projet est une application...')
+    expect(turn.explanation?.headline).toBe(EXPLANATION.headline)
+  })
+
+  it('skips generating a report when the turn was interrupted by the user', async () => {
+    const sessionId = 'session-interrupted'
+    const transcriptPath = join(home, 'transcript.jsonl')
+
+    await runHook('bin/hook-prompt.ts', {
+      session_id: sessionId,
+      cwd: repo,
+      prompt: 'Lance un refactoring complet',
+      transcript_path: transcriptPath,
+    })
+
+    writeTranscript(transcriptPath, sessionId, [
+      { tool: 'Bash', input: { command: 'pnpm build' }, result: 'running...' },
+    ])
+
+    await runWorker({
+      sessionId,
+      cwd: repo,
+      assistantMessage: '',
+      promptId: null,
+      transcriptPath,
+      stopReason: 'interrupted',
+    })
+
+    expect(store.readTurns(sessionId)).toEqual([])
+  })
+
+  it('records nothing at all for a completely empty invocation', async () => {
+    const sessionId = 'session-idle'
+    const transcriptPath = join(home, 'transcript.jsonl')
+
+    await runHook('bin/hook-prompt.ts', {
+      session_id: sessionId,
+      cwd: repo,
+      prompt: '',
+      transcript_path: transcriptPath,
+    })
+    writeFileSync(transcriptPath, '')
+
+    await runWorker({
+      sessionId,
+      cwd: repo,
+      assistantMessage: '',
       promptId: null,
       transcriptPath,
       stopReason: 'end_turn',

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { readUserPrompt, shortTitle } from '../lib/hookio.ts'
+import { isInterrupted, readUserPrompt, shortTitle } from '../lib/hookio.ts'
 
 describe('readUserPrompt', () => {
   it('reads the field Claude Code actually sends', () => {
@@ -45,5 +45,25 @@ describe('shortTitle', () => {
   it('titles a session by what was asked, not by the IDE noise around it', () => {
     const raw = '<ide_opened_file>/repo/a.ts</ide_opened_file>\nRefactore le store'
     expect(shortTitle(readUserPrompt({ prompt: raw }))).toBe('Refactore le store')
+  })
+})
+
+describe('isInterrupted', () => {
+  it('detects interrupted stop reasons', () => {
+    expect(isInterrupted('interrupted')).toBe(true)
+    expect(isInterrupted('user_interrupted')).toBe(true)
+    expect(isInterrupted('cancelled')).toBe(true)
+    expect(isInterrupted('canceled')).toBe(true)
+    expect(isInterrupted('abort')).toBe(true)
+    expect(isInterrupted('aborted')).toBe(true)
+  })
+
+  it('returns false for normal stop reasons and empty values', () => {
+    expect(isInterrupted('end_turn')).toBe(false)
+    expect(isInterrupted('stop_sequence')).toBe(false)
+    expect(isInterrupted('max_tokens')).toBe(false)
+    expect(isInterrupted(null)).toBe(false)
+    expect(isInterrupted(undefined)).toBe(false)
+    expect(isInterrupted('')).toBe(false)
   })
 })

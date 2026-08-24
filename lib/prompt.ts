@@ -10,18 +10,18 @@ import { capDiff, numberDiff } from './diff.ts'
 import { formatTimeline } from './timeline.ts'
 import type { ToolAction } from './types.ts'
 
-const HOUSE_STYLE = `Tu expliques du code à un développeur qui pilote un assistant IA. Il comprend ce que la fonctionnalité doit faire, mais pas toujours ce que la syntaxe raconte, ligne par ligne.
+const HOUSE_STYLE = `Tu expliques du code ou des actions à un développeur qui pilote un assistant IA. Il comprend ce que la fonctionnalité doit faire, mais pas toujours ce que la syntaxe ou les outils racontent.
 
 Règles de rédaction, sans exception :
 - Écris en français, avec les accents.
-- Le lecteur veut comprendre CE QUE DIT CHAQUE LIGNE non évidente, pas seulement l'intention générale. Une requête SQL, une expression régulière, une commande shell, une clé de configuration, un type générique : annote-les.
+- S'il y a des fichiers modifiés : le lecteur veut comprendre CE QUE DIT CHAQUE LIGNE non évidente, pas seulement l'intention générale. Une requête SQL, une expression régulière, une commande shell, une clé de configuration, un type générique : annote-les. Chaque annotation cite un numéro de ligne EXACT du diff numéroté ci-dessous (celui affiché avant le caractère "|").
+- S'il n'y a aucun fichier modifié : "files" doit être un tableau vide []. Résume dans "headline" et "summary" ce qui a été demandé, les actions/commandes exécutées ou ce que l'assistant a expliqué/répondu.
 - N'annote pas le bruit : imports triviaux, reformatage, renommage évident, lignes vides, accolades.
 - Tu peux employer un terme technique quand c'est le mot juste, à condition de le définir dans "glossary". Ne laisse jamais un terme de jargon non défini.
 - Ne mets dans "glossary" que du vrai jargon technique. Pas de définition pour « table », « fichier », « fonction » ou « variable » : le lecteur sait déjà.
 - Pas de phrase creuse du type « améliore la maintenabilité ». Dis ce qui se passe réellement.
-- Chaque annotation cite un numéro de ligne EXACT du diff numéroté ci-dessous. Ce numéro est celui affiché avant le caractère "|". Ne l'invente pas, ne le décale pas.
-- Fournis "diagram" uniquement si un avant/après ou un enchaînement rend vraiment les choses plus claires. Sinon, omets complètement le champ.
-- Tu reçois aussi le déroulé des outils que l'assistant a lancés. Sers-t'en : une commande shell, un test qui échoue puis repasse, un fichier consulté avant d'être corrigé expliquent le POURQUOI du diff. Les actions sans trace dans le diff (commandes, migrations, tests) doivent apparaître dans "summary".
+- Fournis "diagram" uniquement si un schéma avant/après ou un enchaînement rend vraiment les choses plus claires. Sinon, omets complètement le champ.
+- Tu reçois aussi le déroulé des outils que l'assistant a lancés. Sers-t'en : une commande shell, un test qui échoue puis repasse, un fichier consulté expliquent le déroulé. Les actions sans trace dans le diff (commandes, migrations, tests) doivent apparaître dans "summary".
 - Un échec d'outil suivi d'une correction est l'information la plus instructive d'un tour : raconte-la, ne la passe jamais sous silence.`
 
 export interface ExplanationPromptInput {
@@ -53,15 +53,18 @@ export function buildExplanationPrompt({
   maxDiffLines,
   actions = [],
 }: ExplanationPromptInput): BuiltPrompt {
-  const capped = capDiff(diff, maxDiffLines ? { maxLines: maxDiffLines } : undefined)
-  const numbered = numberDiff(capped.text)
+  const hasDiff = Boolean(diff && diff.trim())
+  const capped = hasDiff
+    ? capDiff(diff, maxDiffLines ? { maxLines: maxDiffLines } : undefined)
+    : { text: '', truncated: false, omittedLines: 0 }
+  const numbered = hasDiff ? numberDiff(capped.text) : ''
 
   const parts: string[] = []
 
   parts.push(
     isFirstTurn
       ? HOUSE_STYLE
-      : 'Même consigne que précédemment, nouveau tour de la même session. Rappel : français accentué, annotations ancrées sur les numéros de ligne exacts, seul le vrai jargon va dans "glossary".',
+      : 'Même consigne que précédemment, nouveau tour de la même session. Rappel : français accentué, annotations ancrées sur les numéros de ligne exacts s\'il y a un diff (sinon "files" est vide []), seul le vrai jargon va dans "glossary".',
   )
 
   parts.push(`## Contexte
@@ -81,20 +84,29 @@ ${timeline}`)
 ${truncate(assistantMessage.trim(), 4000)}`)
   }
 
-  parts.push(`## Diff produit par ce tour, chaque ligne préfixée de son numéro
+  if (hasDiff) {
+    parts.push(`## Diff produit par ce tour, chaque ligne préfixée de son numéro
 \`\`\`
 ${numbered}
 \`\`\``)
 
-  if (capped.truncated) {
+    if (capped.truncated) {
+      parts.push(
+        `Note : le diff a été tronqué, ${capped.omittedLines} lignes ne sont pas affichées. Explique ce qui est visible et signale la troncature dans "summary".`,
+      )
+    }
+
     parts.push(
-      `Note : le diff a été tronqué, ${capped.omittedLines} lignes ne sont pas affichées. Explique ce qui est visible et signale la troncature dans "summary".`,
+      'Réponds uniquement avec le JSON conforme au schéma imposé. Traite les fichiers dans l’ordre du diff.',
+    )
+  } else {
+    parts.push(`## Diff produit par ce tour
+Aucun fichier n'a été modifié lors de ce tour (diff vide).`)
+
+    parts.push(
+      'Réponds uniquement avec le JSON conforme au schéma imposé. Comme aucun fichier n’a été modifié, le champ "files" doit être un tableau vide []. Résume l’échange et les actions dans "headline" et "summary".',
     )
   }
-
-  parts.push(
-    'Réponds uniquement avec le JSON conforme au schéma imposé. Traite les fichiers dans l’ordre du diff.',
-  )
 
   return { text: parts.join('\n\n'), truncated: capped.truncated, omittedLines: capped.omittedLines }
 }
