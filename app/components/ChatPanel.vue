@@ -12,6 +12,14 @@ const question = ref('')
 const sending = ref(false)
 const errorMessage = ref('')
 const scroller = ref<HTMLElement | null>(null)
+const box = ref<HTMLTextAreaElement | null>(null)
+
+/** `/` puts the cursor here; the counter re-fires even when nothing changed. */
+const focusRequest = useChatFocusRequest()
+watch(focusRequest, async () => {
+  await nextTick()
+  box.value?.focus()
+})
 
 const { data, refresh } = await useFetch<{ messages: ChatMessage[] }>(
   () => `/api/chat/${props.sessionId}`,
@@ -95,6 +103,7 @@ async function send() {
       <p v-if="errorMessage" class="mb-2 text-[11px] text-del">{{ errorMessage }}</p>
 
       <textarea
+        ref="box"
         v-model="question"
         rows="3"
         :disabled="!ready || sending"

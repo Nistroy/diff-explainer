@@ -6,7 +6,7 @@
  * where this tool is either useful or actively misleading. They are tested.
  */
 
-import { parseDiff } from './diff.ts'
+import { normalisePath, parseDiff } from './diff.ts'
 import type {
   Annotation,
   DiffFile,
@@ -19,13 +19,6 @@ import type {
 
 /** Anything an annotation can be attached to. */
 type Anchorable = DiffLine | DiffHunk
-
-/** Normalises a path so `b/foo.sql`, `/foo.sql` and `foo.sql` compare equal. */
-function normalisePath(path: string | null | undefined): string {
-  return String(path || '')
-    .replace(/^[ab]\//, '')
-    .replace(/^\/+/, '')
-}
 
 /**
  * Merges the raw diff with the model's per-file annotations.

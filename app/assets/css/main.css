@@ -23,6 +23,17 @@
   --color-del-bg: oklch(0.68 0.18 22 / 11%);
   --color-warn: oklch(0.78 0.15 75);
 
+  /*
+   * One hue per actor, so a block is recognisable before it is read:
+   * the user asks, Claude executes, Gemini explains.
+   */
+  --color-user: oklch(0.7 0.09 245);
+  --color-user-soft: oklch(0.7 0.09 245 / 10%);
+  --color-claude: oklch(0.74 0.13 55);
+  --color-claude-soft: oklch(0.74 0.13 55 / 10%);
+  --color-gemini: oklch(0.72 0.16 305);
+  --color-gemini-soft: oklch(0.72 0.16 305 / 11%);
+
   --font-mono:
     ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
 }
@@ -37,6 +48,16 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/*
+ * Keyboard focus was invisible everywhere, which made the whole page
+ * unusable without a mouse. One ring, on every focusable element.
+ */
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
 /* A single scrollbar treatment, so the three panes look like one surface. */
 * {
   scrollbar-width: thin;
@@ -46,4 +67,61 @@ body {
 @utility surface {
   background-color: var(--color-ink-900);
   border: 1px solid var(--color-ink-800);
+}
+
+/*
+ * Split diff: one grid holds both sides, so a row's left and right cells are
+ * aligned by construction and the two columns can never scroll out of sync.
+ * Line numbers keep a fixed gutter; code wraps rather than scrolling sideways.
+ */
+@utility split-grid {
+  display: grid;
+  grid-template-columns:
+    3.25rem 1rem minmax(0, 1fr)
+    3.25rem 1rem minmax(0, 1fr);
+}
+
+@utility split-full {
+  grid-column: 1 / -1;
+}
+
+/* Half a row: the gutter, the marker and the code of one side. */
+@utility split-half {
+  grid-column: span 3;
+}
+
+/*
+ * A cell with no counterpart on the other side. Left plain it reads as an empty
+ * line of code, which is a different statement — the hatching says "no line
+ * here at all".
+ */
+@utility diff-void {
+  background-image: repeating-linear-gradient(
+    45deg,
+    transparent,
+    transparent 6px,
+    var(--color-ink-900) 6px,
+    var(--color-ink-900) 7px
+  );
+}
+
+/* Scrolled-to note: a brief pulse, so the jump lands somewhere visible. */
+@keyframes note-flash {
+  from {
+    box-shadow: 0 0 0 3px var(--color-accent);
+  }
+  to {
+    box-shadow: 0 0 0 3px transparent;
+  }
+}
+
+.note-flash {
+  animation: note-flash 1.2s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note-flash {
+    animation: none;
+    outline: 2px solid var(--color-accent);
+  }
 }

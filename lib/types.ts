@@ -193,6 +193,8 @@ export interface TurnView {
   createdAt: string
   explainedAt?: string
   userPrompt: string
+  /** Claude's closing message for the turn — the third element of its block. */
+  assistantMessage?: string
   branch?: string
   stat: DiffStat[]
   error?: string
