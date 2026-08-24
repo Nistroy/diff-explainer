@@ -23,6 +23,17 @@
   --color-del-bg: oklch(0.68 0.18 22 / 11%);
   --color-warn: oklch(0.78 0.15 75);
 
+  /*
+   * One hue per actor, so a block is recognisable before it is read:
+   * the user asks, Claude executes, Gemini explains.
+   */
+  --color-user: oklch(0.7 0.09 245);
+  --color-user-soft: oklch(0.7 0.09 245 / 10%);
+  --color-claude: oklch(0.74 0.13 55);
+  --color-claude-soft: oklch(0.74 0.13 55 / 10%);
+  --color-gemini: oklch(0.72 0.16 305);
+  --color-gemini-soft: oklch(0.72 0.16 305 / 11%);
+
   --font-mono:
     ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
 }
@@ -46,4 +57,20 @@ body {
 @utility surface {
   background-color: var(--color-ink-900);
   border: 1px solid var(--color-ink-800);
+}
+
+/*
+ * Split diff: one grid holds both sides, so a row's left and right cells are
+ * aligned by construction and the two columns can never scroll out of sync.
+ * Line numbers keep a fixed gutter; code wraps rather than scrolling sideways.
+ */
+@utility split-grid {
+  display: grid;
+  grid-template-columns:
+    3.25rem 1rem minmax(0, 1fr)
+    3.25rem 1rem minmax(0, 1fr);
+}
+
+@utility split-full {
+  grid-column: 1 / -1;
 }

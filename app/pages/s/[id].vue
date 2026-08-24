@@ -1,8 +1,19 @@
 <script setup lang="ts">
 /**
- * One discussion: its turns in order, newest work appended as Claude keeps
- * going, with the chat panel on the right sharing the same Gemini conversation.
+ * One discussion, laid out like an IDE.
+ *
+ * A discussion is a sequence of turns, and a turn is what owns files — so the
+ * page shows one turn at a time rather than stacking every turn's diff. Two
+ * tabs split the two questions a reader has: "what changed" (the files, and
+ * Gemini's notes next to the lines they explain) and "how did it get there"
+ * (the three actors, as the conversation they were). Gemini's global narration
+ * lives only in the second tab, so the diff view stays code-first. The Gemini
+ * chat keeps its column, foldable when the diff needs room.
  */
+import { fileChanges } from '~~/lib/changes.ts'
+
+type Tab = 'diff' | 'story'
+
 const route = useRoute()
 const id = computed(() => String(route.params.id))
 
@@ -13,21 +24,89 @@ const session = computed(() => data.value?.session)
 const turns = computed(() => data.value?.turns ?? [])
 const chatReady = computed(() => Boolean(session.value?.agyConversationId))
 
+const tab = ref<Tab>('diff')
+const diffMode = useDiffMode()
+const chatOpen = useChatOpen()
+
+/* -------------------------------------------------------------------------- */
+/* Turn selection                                                             */
+/* -------------------------------------------------------------------------- */
+
+const selectedTurnIndex = ref<number | null>(null)
+
+const selectedTurn = computed(
+  () => turns.value.find((t) => t.index === selectedTurnIndex.value) ?? null,
+)
+
+/** Follows the newest turn until the reader picks one, then stays put. */
+watch(
+  turns,
+  (list) => {
+    if (!list.length) {
+      selectedTurnIndex.value = null
+      return
+    }
+    const stillThere = list.some((t) => t.index === selectedTurnIndex.value)
+    if (!stillThere) selectedTurnIndex.value = list[list.length - 1]!.index
+  },
+  { immediate: true },
+)
+
+/* -------------------------------------------------------------------------- */
+/* File selection                                                             */
+/* -------------------------------------------------------------------------- */
+
+const changes = computed(() =>
+  selectedTurn.value ? fileChanges(selectedTurn.value.files, selectedTurn.value.stat) : [],
+)
+
+const selectedPath = ref<string | null>(null)
+
+const selectedFile = computed(
+  () => selectedTurn.value?.files.find((f) => f.path === selectedPath.value) ?? null,
+)
+
+/** Opens the most annotated file of the turn — the one worth reading first. */
+watch(
+  changes,
+  (list) => {
+    if (list.some((c) => c.path === selectedPath.value)) return
+    const best = [...list].sort((a, b) => b.annotations - a.annotations)[0]
+    selectedPath.value = best?.path ?? null
+  },
+  { immediate: true },
+)
+
+const glossary = computed(() => selectedTurn.value?.explanation?.glossary ?? [])
+
+/**
+ * Why the diff view has nothing to show, when it has nothing to show.
+ * The narration moved to the activity tab, but a turn still owes the reader a
+ * reason for an empty file list — an empty sidebar alone would look like a bug.
+ */
+const diffNotice = computed(() => {
+  const turn = selectedTurn.value
+  if (!turn || changes.value.length) return null
+  if (turn.status === 'pending') return 'Gemini est en train de lire ce changement…'
+  if (turn.status === 'error') return `L'explication n'a pas pu être générée : ${turn.error ?? ''}`
+  return "Ce tour n'a modifié aucun fichier."
+})
+
 async function onDelete() {
   if (!confirm('Voulez-vous vraiment supprimer cette conversation ?')) return
-  const ok = await deleteSessionApi(id.value)
-  if (ok) {
-    await navigateTo('/')
-  }
+  if (await deleteSessionApi(id.value)) await navigateTo('/')
 }
 </script>
 
 <template>
   <div class="flex h-full">
-    <div class="min-w-0 flex-1 overflow-y-auto">
-      <header class="flex items-center justify-between border-b border-ink-800 bg-ink-950/90 px-8 py-5 backdrop-blur">
-        <div>
-          <h1 class="text-[15px] font-semibold leading-snug text-ink-100">
+    <div class="flex min-w-0 flex-1 flex-col">
+      <!-- Session header -->
+      <header
+        class="flex shrink-0 items-center justify-between gap-4 border-b border-ink-800 bg-ink-950/90 px-6 py-4 backdrop-blur"
+      >
+        <div class="min-w-0">
+          <h1 class="truncate text-[15px] font-semibold leading-snug text-ink-100">
             {{ session?.title || 'Discussion' }}
           </h1>
           <p class="mt-1 flex flex-wrap items-center gap-x-3 text-[11px] text-ink-500">
@@ -38,39 +117,104 @@ async function onDelete() {
           </p>
         </div>
 
-        <button
-          type="button"
-          title="Supprimer la conversation"
-          class="flex items-center gap-1.5 rounded-lg border border-ink-800 bg-ink-900 px-3 py-1.5 text-[12px] font-medium text-ink-400 transition-colors hover:border-del/40 hover:bg-del/10 hover:text-del"
-          @click="onDelete"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            class="h-3.5 w-3.5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
+        <div class="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            class="rounded-lg border border-ink-800 bg-ink-900 px-3 py-1.5 text-[12px] text-ink-400 transition-colors hover:text-ink-100"
+            :title="chatOpen ? 'Masquer les questions' : 'Afficher les questions'"
+            @click="chatOpen = !chatOpen"
           >
-            <path d="M3 6h18" />
-            <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
-            <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
-          </svg>
-          <span>Supprimer</span>
-        </button>
+            💬 {{ chatOpen ? 'Masquer' : 'Questions' }}
+          </button>
+
+          <button
+            type="button"
+            title="Supprimer la conversation"
+            class="rounded-lg border border-ink-800 bg-ink-900 px-3 py-1.5 text-[12px] font-medium text-ink-400 transition-colors hover:border-del/40 hover:bg-del/10 hover:text-del"
+            @click="onDelete"
+          >
+            Supprimer
+          </button>
+        </div>
       </header>
 
-      <div class="space-y-10 px-8 py-7">
-        <p v-if="!turns.length" class="text-[13.5px] leading-relaxed text-ink-500">
-          Cette discussion n'a encore modifié aucun fichier.
-        </p>
+      <p v-if="!turns.length" class="px-6 py-8 text-[13.5px] leading-relaxed text-ink-500">
+        Cette discussion n'a encore modifié aucun fichier.
+      </p>
 
-        <TurnCard v-for="turn in turns" :key="turn.index" :turn="turn" />
-      </div>
+      <template v-else>
+        <TurnSelector
+          :turns="turns"
+          :selected="selectedTurnIndex"
+          @select="selectedTurnIndex = $event"
+        />
+
+        <!-- Tabs -->
+        <div class="flex shrink-0 gap-1 border-b border-ink-800 bg-ink-950 px-4">
+          <button
+            v-for="option in ([['diff', '📖 Explication & Diff'], ['story', '💬 Déroulé & Activité']] as [Tab, string][])"
+            :key="option[0]"
+            type="button"
+            class="-mb-px border-b-2 px-3 py-2 text-[12.5px] transition-colors"
+            :class="
+              tab === option[0]
+                ? 'border-accent text-ink-100'
+                : 'border-transparent text-ink-500 hover:text-ink-300'
+            "
+            @click="tab = option[0]"
+          >
+            {{ option[1] }}
+          </button>
+        </div>
+
+        <!-- Tab: explanation & diff -->
+        <div v-if="tab === 'diff'" class="flex min-h-0 flex-1">
+          <FileChangesSidebar
+            :changes="changes"
+            :selected="selectedPath"
+            :empty-label="diffNotice ?? undefined"
+            @select="selectedPath = $event"
+          />
+
+          <div class="min-w-0 flex-1 overflow-y-auto">
+            <FileDiffPanel
+              v-if="selectedFile"
+              :key="selectedFile.path ?? ''"
+              :file="selectedFile"
+              :root="session?.cwd"
+              :glossary="glossary"
+              :mode="diffMode"
+              @update:mode="diffMode = $event"
+            />
+
+            <div v-else-if="diffNotice" class="px-6 py-8">
+              <p class="text-[13.5px] leading-relaxed text-ink-500">{{ diffNotice }}</p>
+              <button
+                type="button"
+                class="mt-2 text-[12.5px] text-accent transition-opacity hover:opacity-80"
+                @click="tab = 'story'"
+              >
+                Voir le déroulé de ce changement →
+              </button>
+            </div>
+
+            <p v-else class="px-6 py-8 text-[13px] text-ink-500">
+              Sélectionne un fichier à gauche pour voir son diff.
+            </p>
+          </div>
+        </div>
+
+        <!-- Tab: the three actors, in order -->
+        <div v-else class="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+          <div v-if="selectedTurn" class="mx-auto max-w-4xl space-y-5">
+            <UserPromptCard :turn="selectedTurn" :project="session?.project" />
+            <ClaudeActivityCard :turn="selectedTurn" />
+            <GeminiExplainerCard :turn="selectedTurn" />
+          </div>
+        </div>
+      </template>
     </div>
 
-    <ChatPanel :session-id="id" :ready="chatReady" />
+    <ChatPanel v-if="chatOpen" :session-id="id" :ready="chatReady" />
   </div>
 </template>
